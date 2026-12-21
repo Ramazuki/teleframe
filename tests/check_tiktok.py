@@ -2,14 +2,16 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-out = Path(__file__).parent / 'previews'
+from tests.preview import preview_server
+
+out = Path(__file__).resolve().parents[1] / 'previews'
 out.mkdir(exist_ok=True)
-with sync_playwright() as pw:
+with preview_server() as base_url, sync_playwright() as pw:
     for engine in (pw.chromium, pw.webkit):
         browser = engine.launch()
         page = browser.new_page(viewport=dict(width=1366,height=960),timezone_id='Europe/Moscow')
         page.set_default_timeout(5000)
-        page.goto('http://127.0.0.1:8765/')
+        page.goto(base_url)
         page.wait_for_selector('#save:enabled')
         page.click('label[for=tiktok]')
         assert page.locator('canvas').evaluate('c=>c.width===1080 && c.height===1920')

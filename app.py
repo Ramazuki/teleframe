@@ -3,7 +3,7 @@ import json
 from http import HTTPStatus
 from urllib.parse import parse_qs
 
-from prototypes.server import load, post_key
+from backend.telegram import load, post_key
 
 SITE = "https://ramazuki.github.io"
 MAX_RESPONSE = 4_400_000

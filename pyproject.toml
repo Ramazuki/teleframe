@@ -6,3 +6,6 @@ dependencies = ["beautifulsoup4>=4.13,<5"]
 
 [tool.vercel]
 entrypoint = "app:application"
+
+[dependency-groups]
+browser = ["playwright>=1.50,<2"]

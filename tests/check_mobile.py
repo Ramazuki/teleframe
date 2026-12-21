@@ -4,7 +4,9 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-out = Path(__file__).parent / "previews"
+from tests.preview import preview_server
+
+out = Path(__file__).resolve().parents[1] / "previews"
 out.mkdir(exist_ok=True)
 sizes = [(320,568), (360,740), (390,844), (412,915), (430,932), (844,390), (568,320)]
 
@@ -23,13 +25,13 @@ def check_bounds(page, width, height):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
-def test_phone(browser, engine, width, height):
+def test_phone(browser, engine, width, height, base_url):
     page = browser.new_page(viewport={"width":width, "height":height}, has_touch=True,
                             is_mobile=True, device_scale_factor=2, timezone_id="Europe/Moscow")
     page.set_default_timeout(6000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto("http://127.0.0.1:8765/")
+    page.goto(base_url)
     page.wait_for_selector("#save:enabled")
     check_bounds(page,width,height)
     preview = page.locator("canvas")
@@ -90,9 +92,9 @@ def test_phone(browser, engine, width, height):
 
 
 if __name__ == "__main__":
-    with sync_playwright() as pw:
+    with preview_server() as base_url, sync_playwright() as pw:
         for engine in (pw.chromium, pw.webkit):
             browser = engine.launch()
             for width,height in sizes:
-                test_phone(browser,engine.name,width,height)
+                test_phone(browser,engine.name,width,height,base_url)
             browser.close()

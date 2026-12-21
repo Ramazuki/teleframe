@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zipfile import ZipFile, ZIP_DEFLATED
 
-root = Path(__file__).parent / "screener"
+root = Path(__file__).resolve().parents[1] / "web"
 parser = argparse.ArgumentParser()
 parser.add_argument("--api", help="Public HTTPS endpoint ending in /api/post")
 api = parser.parse_args().api

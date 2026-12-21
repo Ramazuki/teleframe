@@ -1,21 +1,23 @@
-"""Optional browser smoke checks. Run with the preview server already listening."""
+"""Browser smoke checks with an isolated preview server."""
 import argparse
 import struct
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-out = Path(__file__).parent / "previews"
+from tests.preview import preview_server
+
+out = Path(__file__).resolve().parents[1] / "previews"
 out.mkdir(exist_ok=True)
 parser = argparse.ArgumentParser()
 parser.add_argument("--live", action="store_true", help="Also request the sample from Telegram")
 args = parser.parse_args()
-with sync_playwright() as pw:
+with preview_server() as base_url, sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page(viewport={"width":1366,"height":885}, timezone_id="Europe/Moscow")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto("http://127.0.0.1:8765")
+    page.goto(base_url)
     page.wait_for_selector("#save:enabled")
     page.screenshot(path=out / "editor.png")
     if args.live:
