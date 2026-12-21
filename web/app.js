@@ -295,10 +295,13 @@ sheet.onclose = () => {
 
 const formats = document.querySelector('.formats');
 formats.addEventListener('input', event => {
-  if (compact.matches) update(true);
+  if (formats.parentElement === document.querySelector('header')) update(true);
 });
 function arrangeControls() {
-  if (compact.matches) document.querySelector('header').prepend(formats);
+  if (compact.matches) {
+    const target = document.documentElement.classList.contains('site') ? $('options') : document.querySelector('header');
+    target.prepend(formats);
+  }
   else {
     if (sheet.open) sheet.close();
     document.querySelector('.layouts').after(formats);

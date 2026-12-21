@@ -9,7 +9,7 @@ from .albums import claim
 from .drafts import store
 from http.client import HTTPException
 
-EDITOR = "https://ramazuki.github.io/tg-screener/"
+EDITOR = "https://ramazuki.github.io/teleframe/"
 
 
 def editor_reply(message):

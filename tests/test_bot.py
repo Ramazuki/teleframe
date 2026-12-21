@@ -25,7 +25,7 @@ class BotTest(unittest.TestCase):
         self.assertEqual(result["method"], "sendMessage")
         self.assertEqual(result["chat_id"], 42)
         url = result["reply_markup"]["inline_keyboard"][0][0]["web_app"]["url"]
-        self.assertEqual(url,"https://ramazuki.github.io/tg-screener/?lang=en&post=ramazukitg/22")
+        self.assertEqual(url,"https://ramazuki.github.io/teleframe/?lang=en&post=ramazukitg/22")
 
     @patch.dict("os.environ", DRAFT_KEY="")
     def test_limits(self):

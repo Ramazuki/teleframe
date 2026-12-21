@@ -22,7 +22,8 @@ class PagesBundle(unittest.TestCase):
                 )
                 with ZipFile(output.strip()) as archive:
                     self.assertIn(f'content="{endpoint}"', archive.read("index.html").decode())
-                    for name in ("app.js", "render.js", "tiktok.js", "A/layout.js", "B/layout.js", "assets/sample.json"):
+                    for name in ("app.js", "render.js", "tiktok.js", "A/layout.js", "B/layout.js", "assets/sample.json",
+                                 "glacier.css", "assets/glacier.svg"):
                         self.assertIn(name, archive.namelist())
                     self.assertFalse(any(name.endswith((".py", ".md", "brief.json", "decision.json"))
                                          for name in archive.namelist()))
