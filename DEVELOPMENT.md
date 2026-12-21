@@ -22,7 +22,9 @@ Python запрашивает HTML публичного виджета и стр
 
 Для обновления обработчика используйте в проекте Vercel `tg-screener-api` каталог `backend/` и файлы `app.py`, `pyproject.toml`, `uv.lock` с сохранением путей. Приложение WSGI загружается из `app:application`. Локальный запуск `server.py` не требует Vercel. При переносе сайта на другой домен обновите разрешённый origin в `app.py`.
 
- Редактор поддерживает текст или одно фото с подписью. Приватные посты и альбомы не поддерживаются.
+Редактор загружает до 10 вложений из публичного виджета. Для альбома достаточно ссылки на один элемент. Видео и документы целиком не скачиваются. Ограничение размера ответа действует на весь набор превью.
+
+Для подавления повторных ответов на альбом между экземплярами Vercel задайте в окружении обработчика `UPSTASH_REDIS_REST_URL` и `UPSTASH_REDIS_REST_TOKEN`. Используется атомарный SET NX с TTL в один час. В хранилище отправляется только хеш пары идентификаторов чата и медиагруппы и флаг. Без настроенного Redis или при его недоступности действует только локальная защита в пределах процесса. После холодного старта и при параллельной работе разных экземпляров возможны повторы.
 
 Для сборки демо выполните `uv run --locked scripts/package_pages.py`. Для подключения обработчика добавьте параметр `--api https://tg-screener-api.vercel.app/api/post`. Архив `previews/tg-screener-pages.zip` содержит только статические файлы. Для обновления сайта распакуйте архив в рабочую копию ветки `gh-pages`, проверьте изменения и отправьте коммит в эту ветку. Сохраняйте файл `.nojekyll`.
 
@@ -31,6 +33,7 @@ Python запрашивает HTML публичного виджета и стр
 ```sh
 uv run --locked -m unittest
 uv run --locked --group browser playwright install chromium webkit
+uv run --locked --group browser -m tests.check_attachments
 uv run --locked --group browser -m tests.check_browser
 uv run --locked --group browser -m tests.check_mobile
 uv run --locked --group browser -m tests.check_tiktok
