@@ -1,3 +1,4 @@
+import {attachmentLayout, paintAttachments} from './attachments.js';
 // Base colors from the Android day, darkblue and night .attheme files.
 const themes = {
   night: {bg:'#0f0f10', card:'#1f2123', header:'#232326', ink:'#fafafa', muted:'#a7aaae', accent:'#79c4fc', chip:'#2b3945', dateBg:'#313335', dateInk:'#fff', pattern:'#fff'},
@@ -135,7 +136,18 @@ export function render(canvas, layout, p, opts, assets) {
     ctx.drawImage(p.avatar,x-r,y-r,2*r,2*r);
     ctx.restore();
   }
-  function media(x,y,w,r,draw=true,frameWidth=w) {
+  function media(x,y,w,r,draw=true,frameWidth=w,limit=Infinity) {
+    if (p.attachments?.length) {
+      const {rows,height} = attachmentLayout(p.attachments,w,limit);
+      if (draw && painting) {
+        ctx.save();
+        path(x,y,w,height,r);
+        ctx.clip();
+        paintAttachments({ctx,c,text,box,fit,lang:opts.lang},rows,x,y,w);
+        ctx.restore();
+      }
+      return height;
+    }
     if (!p.image) return 0;
     const h = Math.round(p.image.naturalHeight * w / p.image.naturalWidth);
     if (draw && painting) {
