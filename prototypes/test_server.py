@@ -37,6 +37,17 @@ class PublicPost(unittest.TestCase):
         self.assertEqual(post["views"], "51")
         self.assertIsNone(post["image"])
 
+    def test_custom_reactions_and_stars(self):
+        reactions = """
+        <span class="tgme_reaction"><i class="icon-telegram-stars"></i>10</span>
+        <span class="tgme_reaction"><tg-emoji emoji-id="123"></tg-emoji>5</span>
+        <span class="tgme_reaction"><tg-emoji emoji-id="../"></tg-emoji>1</span>
+        """
+        post = parse_post(HTML.replace("</div>\n", reactions + "</div>\n", 1), "News/12")
+        self.assertIn(["⭐","10"], post["reactions"])
+        self.assertIn(["custom:123","5"], post["reactions"])
+        self.assertEqual(len(post["reactions"]),3)
+
     def test_missing_and_album(self):
         with self.assertRaisesRegex(ValueError,"missing"):
             parse_post(HTML, "News/13")

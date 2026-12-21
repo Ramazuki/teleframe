@@ -14,7 +14,7 @@ python3 -m venv .venv
 .venv/bin/python prototypes/server.py
 ```
 
-Откройте [редактор](http://127.0.0.1:8765/). При старте используется сохранённый [пост №22](https://t.me/ramazukitg/22). Введите ссылку вида `https://t.me/channel/123` и нажмите Enter или стрелку для загрузки из Telegram. Кнопка с процентом возвращает масштаб по размеру окна. PNG всегда имеет ширину 1080 пикселей.
+Откройте [редактор](http://127.0.0.1:8765/). При старте используется сохранённый [пост Павла Дурова №584](https://t.me/durov/584). Введите ссылку вида `https://t.me/channel/123` и нажмите Enter или стрелку для загрузки из Telegram. Кнопка с процентом возвращает масштаб по размеру окна. PNG всегда имеет ширину 1080 пикселей.
 
 На телефоне переключатель «Чат» и «Карточка» находится под превью. В «Настройках» можно выбрать тему и изменить подписи. Кнопка со стрелками разворачивает пост по ширине, а кнопка с процентом возвращает пост целиком. Масштаб предпросмотра не влияет на PNG.
 
@@ -24,9 +24,13 @@ Python запрашивает HTML публичного виджета и стр
 
 Исходный код находится в ветке `main`. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) публикует корень ветки `gh-pages`. Сайт не запускает Python. Публичный виджет Telegram можно встроить, но браузер не разрешает читать его HTML с другого домена для создания собственного PNG.
 
-По умолчанию статическая сборка открывает сохранённый пост №22. Чтобы принимать другие ссылки, нужен HTTPS-обработчик `GET /api/post?url=...`, который возвращает JSON в формате `prototypes.server.load` и разрешает запросы с сайта. Редактор поддерживает текст или одно фото с подписью. Приватные посты и альбомы не поддерживаются.
+Опубликованный сайт загружает посты через Python-функцию на Vercel Hobby. Вызов `GET https://tg-screener-api.vercel.app/api/post?url=...` передаёт обработчику публичную ссылку без параметров запроса. Для чтения из браузера разрешён origin `https://ramazuki.github.io`. Функция использует только публичные страницы Telegram и его CDN. CORS ограничивает браузерные запросы и не заменяет авторизацию. Ответ ограничен 4,4 МБ. В случае исчерпания бесплатных лимитов загрузка новых постов может временно перестать работать. Сохранённый пример и экспорт остаются доступны.
 
-Для сборки демо выполните `python3 prototypes/package_pages.py`. Для подключения обработчика добавьте параметр `--api https://your-host.example/api/post`. Архив `prototypes/previews/tg-screener-pages.zip` содержит только статические файлы. Для обновления сайта распакуйте архив в рабочую копию ветки `gh-pages`, проверьте изменения и отправьте коммит в эту ветку. Сохраняйте файл `.nojekyll`.
+Для обновления обработчика используйте в проекте Vercel `tg-screener-api` только файлы `app.py`, `pyproject.toml`, `prototypes/server.py` с сохранением путей. Приложение WSGI загружается из `app:application`. Локальный запуск `prototypes/server.py` не требует Vercel. При переносе сайта на другой домен обновите разрешённый origin в `app.py`.
+
+ Редактор поддерживает текст или одно фото с подписью. Приватные посты и альбомы не поддерживаются.
+
+Для сборки демо выполните `python3 prototypes/package_pages.py`. Для подключения обработчика добавьте параметр `--api https://tg-screener-api.vercel.app/api/post`. Архив `prototypes/previews/tg-screener-pages.zip` содержит только статические файлы. Для обновления сайта распакуйте архив в рабочую копию ветки `gh-pages`, проверьте изменения и отправьте коммит в эту ветку. Сохраняйте файл `.nojekyll`.
 
 ## Проверки
 
@@ -45,4 +49,4 @@ python3 -m unittest discover -s prototypes
 
 - Цвета пузырей, шапки и акцентов взяты из [Night](https://github.com/DrKLO/Telegram/blob/master/TMessagesProj/src/main/assets/night.attheme), [Dark Blue](https://github.com/DrKLO/Telegram/blob/master/TMessagesProj/src/main/assets/darkblue.attheme) и [Day](https://github.com/DrKLO/Telegram/blob/master/TMessagesProj/src/main/assets/day.attheme) клиента Telegram Android. Контраст метаданных и реакций адаптирован для PNG.
 - Латиница и кириллица Roboto из [CSS виджета](https://telegram.org/css/font-roboto.css?1), [лицензия шрифта](prototypes/screener/assets/Roboto-LICENSE.txt).
-- [Узор Telegram](https://telegram.org/img/tgme/pattern.svg), [реакция](https://telegram.org/img/emoji/40/F09F94A5.png) и [стандартный эмодзи](https://telegram.org/img/emoji/40/F09F9AAC.png) из виджета. Остальные эмодзи зависят от системы. Кастомные эмодзи заменяются доступным в виджете текстовым эквивалентом.
+- [Узор Telegram](https://telegram.org/img/tgme/pattern.svg), [реакция](https://telegram.org/img/emoji/40/F09F94A5.png), [звезда](https://telegram.org/img/emoji/40/E2AD90.png) и [стандартный эмодзи](https://telegram.org/img/emoji/40/F09F9AAC.png) из виджета. Остальные эмодзи зависят от системы. Для кастомных реакций используются статические миниатюры Telegram, до пяти на пост. Кастомные эмодзи в тексте заменяются доступным в виджете текстовым эквивалентом.

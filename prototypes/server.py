@@ -77,8 +77,15 @@ def parse_post(html, key):
     reactions = []
     for item in msg.select(".tgme_reaction"):
         icon = item.select_one(".emoji, tg-emoji")
-        if icon:
-            reactions.append([icon.get_text(), item.get_text().replace(icon.get_text(), "").strip()])
+        if item.select_one(".icon-telegram-stars"):
+            reactions.append(["⭐", item.get_text(strip=True)])
+        elif icon:
+            label_text = icon.get_text()
+            custom_id = icon.get("emoji-id", "")
+            if not label_text and re.fullmatch(r"[0-9]{1,20}", custom_id):
+                label_text = "custom:" + custom_id
+            if label_text:
+                reactions.append([label_text, item.get_text().replace(icon.get_text(), "").strip()])
     return dict(name=label(".tgme_widget_message_owner_name") or key.split("/")[0],
                 username="@" + msg["data-post"].split("/")[0], key=key,
                 avatar=avatar["src"] if avatar else None, image=image,
@@ -97,18 +104,32 @@ def subscribers(channel):
     return ""
 
 
+def reaction_image(icon):
+    """Telegram's widget supplies some reactions only as custom emoji IDs."""
+    try:
+        info = json.loads(download(f"https://t.me/i/emoji/{icon[7:]}.json"))
+        return download(info["thumb"], photo=True)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def load(link):
     key = post_key(link)
     post = parse_post(download(f"https://t.me/{key}?embed=1&mode=tme"), key)
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(6) as pool:
         count = pool.submit(subscribers, key.split("/")[0])
         images = {k: pool.submit(download, post[k], True) for k in ("avatar", "image") if post[k]}
+        custom = [icon for icon, _ in post["reactions"] if re.fullmatch(r"custom:[0-9]{1,20}", icon)]
+        icons = {icon: pool.submit(reaction_image, icon) for icon in custom[:5]}
         for k, future in images.items():
             post[k] = future.result()
         try:
             post["count"] = count.result()
         except (OSError, ValueError):
             post["count"] = ""
+        post["icons"] = {name: data for name, f in icons.items() if (data := f.result())}
+        post["reactions"] = [[icon, count] for icon, count in post["reactions"]
+                             if icon not in custom or icon in post["icons"]]
     return post
 
 

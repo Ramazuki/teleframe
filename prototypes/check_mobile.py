@@ -61,7 +61,7 @@ def test_phone(browser, engine, width, height):
     with page.expect_download() as download:
         page.tap("#save")
     assert download.value.suggested_filename.endswith("-B.png")
-    assert struct.unpack(">II",download.value.path().read_bytes()[16:24]) == (1080,1960)
+    assert struct.unpack(">II",download.value.path().read_bytes()[16:24]) == tuple(preview.evaluate("c => [c.width,c.height]"))
     page.tap("button[lang=en]")
     page.tap("#settings")
     assert not page.get_by_role("checkbox",name="Views").is_checked()
@@ -71,7 +71,7 @@ def test_phone(browser, engine, width, height):
     page.keyboard.press("Escape")
     page.wait_for_selector("dialog",state="hidden")
     page.tap("label[for=A]")
-    assert "@ramazukitg" in preview.get_attribute("aria-label")
+    assert "@durov" in preview.get_attribute("aria-label")
     assert "subscribers" not in preview.get_attribute("aria-label")
     check_bounds(page,width,height)
     if width == 390:

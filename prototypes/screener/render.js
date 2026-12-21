@@ -14,11 +14,11 @@ export async function picture(src) {
 }
 
 export async function resources() {
-  const [pattern, fire, cigarette] = await Promise.all([
-    picture('assets/pattern.svg'), picture('assets/fire.png'), picture('assets/cigarette.png'),
+  const [pattern, fire, cigarette, star] = await Promise.all([
+    picture('assets/pattern.svg'), picture('assets/fire.png'), picture('assets/cigarette.png'), picture('assets/star.png'),
     ...[400,500,700].map(w => document.fonts.load(w + ' 20px Roboto', 'ЯA'))
   ]);
-  return {pattern, icons:{'🔥':fire,'🚬':cigarette}};
+  return {pattern, icons:{'🔥':fire,'🚬':cigarette,'⭐':star}};
 }
 
 function wallpaper(ctx, c, height, image) {

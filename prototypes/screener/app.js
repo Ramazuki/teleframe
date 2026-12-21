@@ -42,6 +42,9 @@ function message(key='') {
 function subscribers(count) {
   if (!$('subscribers').checked || !count) return '';
   const category = /^\d+$/.test(count) ? new Intl.PluralRules(lang).select(Number(count)) : 'other';
+  if (/^\d{5,}$/.test(count) && count === post.count) {
+    count = new Intl.NumberFormat(lang).format(Number(count));
+  }
   const suffix = lang==='ru' ? ({one:'подписчик',few:'подписчика'}[category] || 'подписчиков')
                              : (category==='one'?'subscriber':'subscribers');
   return count + ' ' + suffix;
@@ -80,7 +83,7 @@ function update(reset=true) {
     time:date?.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
   const opts = {lang, sub, theme:choice('theme'), reactions:$('reactions').checked, detail:detail[variant]};
   try {
-    render(canvas,layouts[variant],p,opts,assets);
+    render(canvas,layouts[variant],p,opts,{...assets,icons:{...assets.icons,...p.icons}});
     canvas.setAttribute('aria-label',[p.name,p.username,sub,p.spans.map(s=>s[0]).join('')].join(' '));
     resize(reset);
     if (status==='large') message();
@@ -124,7 +127,10 @@ async function load(sample=false) {
     const data = await response.json();
     if (!response.ok) throw Error(data.error);
     const [image,avatar] = await Promise.all([picture(data.image),picture(data.avatar)]);
-    post = {...data,image,avatar};
+    const icons = Object.fromEntries(await Promise.all(
+      Object.entries(data.icons || {}).map(async ([name,src]) => [name,await picture(src)])
+    ));
+    post = {...data,image,avatar,icons};
     $('count').value = '';
     message(local && staticDemo ? 'sample' : '');
     update();

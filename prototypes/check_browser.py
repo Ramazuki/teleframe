@@ -36,8 +36,8 @@ with sync_playwright() as pw:
     assert page.locator("#A").is_checked()
     for k in "AB":
         page.locator(f"label[for={k}]").click()
-        assert "@ramazukitg" in label() and "4 подписчика" in label()
-        assert label().endswith("какашки))")
+        assert "@durov" in label() and "подписчик" in label()
+        assert label().endswith("already built in.")
         with page.expect_download() as download:
             page.locator("#save").click()
         target = out / (k+".png")
@@ -57,7 +57,7 @@ with sync_playwright() as pw:
         assert page.get_by_role("checkbox", name="Views").is_checked()
         assert "XX subscribers" in label()
         page.locator("#subscribers").click()
-        assert "@ramazukitg" in label() and "subscribers" not in label()
+        assert "@durov" in label() and "subscribers" not in label()
         page.locator("#subscribers").click()
         page.locator("button[lang=ru]").click()
         page.locator("#count").fill("")
