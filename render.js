@@ -38,7 +38,7 @@ function wallpaper(ctx, c, height, image) {
 }
 
 // Keep word boundaries across Telegram formatting tags. Split exceptionally long words only.
-function lines(spans, width, measure) {
+function lines(spans, width, measure, icons, size) {
   const rows = [];
   let row = [], word = [], advance = 0, space = 0;
   function newline() {
@@ -62,7 +62,11 @@ function lines(spans, width, measure) {
     }
     word = [];
   }
-  for (const [run,bold,italic] of spans) {
+  for (const [run,bold,italic,key] of spans) {
+    if (key && Object.hasOwn(icons,key)) {
+      word.push({value:run,icon:icons[key],width:size});
+      continue;
+    }
     for (const value of run.match(/\n|[^\S\n]+|[^\s]+/gu) || []) {
       if (/^\s/u.test(value)) {
         flush();
@@ -166,7 +170,7 @@ export function render(canvas, layout, p, opts, assets) {
       paragraphs.set(key, lines(p.spans,width,(value,bold,italic) => {
         font(size,bold?700:400,italic);
         return Object.hasOwn(assets.icons,value) ? size : ctx.measureText(value).width;
-      }));
+      },assets.icons,size));
     }
     let h = 0;
     for (const row of paragraphs.get(key)) {
@@ -175,8 +179,8 @@ export function render(canvas, layout, p, opts, assets) {
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
         for (const t of row) {
-          if (Object.hasOwn(assets.icons,t.value)) {
-            ctx.drawImage(assets.icons[t.value],x+t.x,y+h+1,size,size);
+          if (t.icon || Object.hasOwn(assets.icons,t.value)) {
+            ctx.drawImage(t.icon || assets.icons[t.value],x+t.x,y+h+1,size,size);
           } else {
             font(size,t.bold?700:400,t.italic);
             ctx.fillText(t.value,x+t.x,y+h+(leading+size*0.69)/2);
