@@ -7,6 +7,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from bs4 import BeautifulSoup, NavigableString
 
+from .attachments import extract
 from .custom_emoji import emoji_key, schedule
 
 POST = re.compile(r"(?:https?://)?t\.me/(?:s/)?([a-z][a-z0-9_]{2,31})/([1-9]\d{0,9})/?(?:[?#].*)?", re.I)
@@ -62,16 +63,20 @@ def parse_post(html, key):
         item = msg.select_one(selector)
         return item.get_text(strip=True) if item else ""
 
-    photos = msg.select(".tgme_widget_message_photo_wrap")
-    caption = msg.select_one(".js-message_text")
-    if len(photos) > 1 or msg.select("video, .tgme_widget_message_document_wrap, .tgme_widget_message_grouped_wrap") or (not caption and not photos):
+    attachments = extract(msg)
+    runs = []
+    for caption in msg.select(".js-message_text"):
+        if caption.find_parent(class_="js-message_text"):
+            continue
+        if runs:
+            runs.append(["\n", False, False])
+        runs.extend(spans(caption))
+    if not attachments and (not runs or msg.select_one(".tgme_widget_message_grouped_wrap")):
         raise ValueError("unsupported")
+    # Keep the original single-photo response compatible with saved samples.
     image = None
-    if photos:
-        match = re.search(r"url\(['\"]?([^'\")]+)", photos[0].get("style", ""))
-        if not match:
-            raise ValueError("media")
-        image = match[1]
+    if len(attachments) == 1 and attachments[0]["type"] == "photo":
+        image = attachments.pop()["src"]
     avatar = msg.select_one(".tgme_widget_message_user_photo img")
     time = msg.select_one(".tgme_widget_message_date time")
     reactions = []
@@ -90,7 +95,7 @@ def parse_post(html, key):
     return dict(name=label(".tgme_widget_message_owner_name") or key.split("/")[0],
                 username="@" + msg["data-post"].split("/")[0], key=key,
                 avatar=avatar["src"] if avatar else None, image=image,
-                spans=list(spans(caption)) if caption else [], reactions=reactions,
+                spans=runs, attachments=attachments, reactions=reactions,
                 views=label(".tgme_widget_message_views"), timestamp=time.get("datetime") if time else None,
                 edited="edited" in label(".tgme_widget_message_meta").lower())
 
@@ -111,11 +116,22 @@ def load(link):
     with ThreadPoolExecutor(6) as pool:
         count = pool.submit(subscribers, key.split("/")[0])
         images = {k: pool.submit(download, post[k], True) for k in ("avatar", "image") if post[k]}
+        previews = {item["src"]: None for item in post["attachments"] if item["src"]}
+        for src in previews:
+            previews[src] = pool.submit(download, src, True)
         keys = [run[3] for run in post["spans"] if len(run) == 4]
         keys.extend(r[0] for r in post["reactions"] if r[0].startswith("custom:"))
         icons = schedule(keys, pool, download)
         for k, future in images.items():
             post[k] = future.result()
+        for item in post["attachments"]:
+            if item["src"]:
+                try:
+                    item["src"] = previews[item["src"]].result()
+                except (ValueError, OSError):
+                    if item["type"] == "photo":
+                        raise
+                    item["src"] = None
         try:
             post["count"] = count.result()
         except (OSError, ValueError):

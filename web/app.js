@@ -1,7 +1,7 @@
-import { tiktok, defaults, limits } from './tiktok.js';
+import { tiktok, defaults, limits } from './tiktok.js?v=attachments1';
 import { layout as A } from './A/layout.js';
 import { layout as B } from './B/layout.js';
-import { picture, render, resources } from './render.js';
+import { picture, render, resources } from './render.js?v=attachments1';
 
 const layouts = {A,B};
 const detail = { A:true, B:false };
@@ -29,7 +29,7 @@ const labels = {
   network:['Не удалось загрузить пост из Telegram. Повторите попытку.','Could not reach Telegram. Try again.'],
   missing:['Пост недоступен. Проверьте ссылку и доступ к каналу.','Post unavailable. Check the link and channel access.'],
   api:['Для новых ссылок нужен Python-сервис.','New links require the Python service.'],
-  unsupported:['Поддерживаются текст и одно фото.','Only text and single photos are supported.'],
+  unsupported:['Не удалось прочитать этот тип вложения.','Unsupported attachment.'],
   large:['Пост слишком большой для экспорта.','This post is too large to export.'],
   media:['Не удалось получить изображение.','Could not load the image.'],
   loading:['Загружаю пост…','Loading post…'], sample:['Сохранённый пример','Saved sample'],
@@ -205,7 +205,14 @@ async function load(sample=false) {
     const icons = Object.fromEntries(await Promise.all(
       Object.entries(data.icons || {}).map(async ([name,src]) => [name,await picture(src)])
     ));
-    post = {...data,image,avatar,icons};
+    const attachments = await Promise.all((data.attachments || []).map(async ({src,...item}) => {
+      try { return {...item,image:await picture(src)}; }
+      catch {
+        if (item.type==='photo') throw Error('media');
+        return item;
+      }
+    }));
+    post = {...data,image,avatar,icons,attachments};
     $('count').value = '';
     message(local && staticDemo ? 'sample' : '');
     update();

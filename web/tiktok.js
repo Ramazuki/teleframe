@@ -37,7 +37,7 @@ export function tiktok({p,c,opts,fit,box,avatar,text,paragraph,media,footer}) {
   const withCount = handles.length === 1 && fit(p.username,17,500)+fit(suffix,15,400)<=titleWidth;
   const header = 20 + names.length*27 + handles.length*21;
   const date = chat && opts.detail ? p.date : null;
-  const captionFirst = !chat && opts.detail && p.spans.length && p.image;
+  const captionFirst = !chat && opts.detail && p.spans.length && (p.image || p.attachments?.length);
   const bodyX = x+(chat?8:0), width = w-(chat?16:0);
   const tx = bodyX+12, tw = width-24;
   const meta = footer(tx,0,tw,false);
@@ -59,12 +59,24 @@ export function tiktok({p,c,opts,fit,box,avatar,text,paragraph,media,footer}) {
     const compact = measure(18,7);
     if (compact.fixed < plan.fixed) plan = compact;
   }
-  const minPhoto = Math.min(natural,140);
+  let minPhoto = Math.min(natural,140);
+  if (p.attachments?.length) {
+    for (let size=plan.size;size>=16;size--) {
+      const candidate = size===plan.size ? plan : measure(size,7);
+      try {
+        minPhoto = media(0,0,imageWidth,0,false,imageWidth,available-candidate.fixed);
+        plan = candidate;
+        break;
+      } catch (error) {
+        if (error.message!=='overflow' || size===16) throw error;
+      }
+    }
+  }
   while (plan.fixed+minPhoto>available && plan.size>16) plan = measure(plan.size-1,7);
   const {size,leading,caption,separation,fixed,gap} = plan;
   if (fixed+minPhoto>available) throw new RangeError('overflow');
-  const photoW = natural ? Math.min(imageWidth,(available-fixed)*p.image.naturalWidth/p.image.naturalHeight) : 0;
-  const photoH = media(0,0,photoW,0,false);
+  const photoW = p.attachments?.length ? imageWidth : natural ? Math.min(imageWidth,(available-fixed)*p.image.naturalWidth/p.image.naturalHeight) : 0;
+  const photoH = media(0,0,photoW,0,false,photoW,available-fixed);
   const total = fixed+photoH;
   const y = top/2+2+(available-total)/2;
   const bodyY = y+header+separation;
@@ -96,7 +108,7 @@ export function tiktok({p,c,opts,fit,box,avatar,text,paragraph,media,footer}) {
     cursor+=caption+gap;
   }
   if (natural) {
-    media(bodyX+(width-photoW)/2,cursor,photoW,0,true,width);
+    media(bodyX+(width-photoW)/2,cursor,photoW,0,true,width,available-fixed);
     cursor+=photoH+(caption && !captionFirst ? gap : 0);
   }
   if (!captionFirst && caption) {

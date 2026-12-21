@@ -4,6 +4,7 @@ import json
 import os
 
 from .telegram import post_key
+from .albums import claim
 
 EDITOR = "https://ramazuki.github.io/tg-screener/"
 
@@ -11,6 +12,9 @@ EDITOR = "https://ramazuki.github.io/tg-screener/"
 def editor_reply(message):
     chat = message.get("chat", {})
     if chat.get("type") != "private":
+        return {}
+    group = message.get("media_group_id")
+    if group and not claim(chat["id"], group):
         return {}
     result = {"method": "sendMessage", "chat_id": chat["id"]}
     text = message.get("text", "").strip()
@@ -27,11 +31,13 @@ def editor_reply(message):
                 text = f"t.me/{channel}/{origin['message_id']}"
             key = post_key(text)
         except (ValueError, KeyError):
+            result["link_preview_options"] = {"is_disabled": True}
             result["text"] = "Нужна ссылка на пост открытого канала, например https://t.me/durov/584. Можно переслать пост с указанием источника."
             return result
         url += "?post=" + key
         username, number = key.split("/")
-        result["text"] = f"@{username} · Пост №{number}\nВыбери оформление и скачай PNG в редакторе."
+        title = "Альбом" if group else f"Пост №{number}"
+        result["text"] = f"@{username} · {title}\nВыбери оформление и скачай PNG в редакторе."
     result["reply_markup"] = {"inline_keyboard": [
         [{"text": "Открыть редактор", "web_app": {"url": url}}],
         [{"text": "Открыть в браузере", "url": url}],
