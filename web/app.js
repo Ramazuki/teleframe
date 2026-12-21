@@ -1,14 +1,23 @@
 import { tiktok, defaults, limits } from './tiktok.js?v=attachments1';
 import { layout as A } from './A/layout.js';
 import { layout as B } from './B/layout.js';
-import { picture, render, resources } from './render.js?v=attachments1';
+import { picture, render, resources } from './render.js?v=quotes1';
 
 const layouts = {A,B};
 const detail = { A:true, B:false };
 const $ = id => document.getElementById(id);
 const choice = name => document.querySelector('input[name="'+name+'"]:checked').value;
 const canvas = document.querySelector('canvas');
+const launch = new URLSearchParams(location.hash.slice(1));
+const initData = launch.get('tgWebAppData');
+const miniApp = launch.has('tgWebAppData') || launch.has('tgWebAppPlatform');
+let sending = false;
 const labels = {
+  send:['В чат','Send to chat'], sending:['Отправляю…','Sending…'],
+  sent:['PNG отправлен в чат с ботом.','PNG sent to the bot chat.'],
+  auth:['Откройте редактор заново через бота.','Reopen the editor from the bot.'],
+  delivery:['Не удалось подтвердить отправку. Проверьте чат с ботом.','Delivery unconfirmed. Check the bot chat.'],
+  tooBig:['PNG больше 4,4 МБ. Откройте пост в браузере для скачивания.','PNG exceeds 4.4 MB. Open the post in a browser to download.'],
   format:['Формат экспорта','Export format'], original:['Оригинал','Original'],
   simulate:['Показать интерфейс TikTok','Show TikTok interface'],
   safe:['Безопасные отступы, px','Safe margins, px'], restore:['Сбросить отступы','Reset margins'],
@@ -80,7 +89,7 @@ $('restore').onclick = () => {
 function message(key='') {
   status = key;
   $('status').textContent = key ? tr(key) : '';
-  $('status').classList.toggle('error', !!key && !['loading','sample'].includes(key));
+  $('status').classList.toggle('error', !!key && !['loading','sample','sent','sending'].includes(key));
   $('url').setAttribute('aria-invalid', String(key==='invalid'));
 }
 
@@ -162,7 +171,7 @@ function update(reset=true) {
     canvas.setAttribute('aria-label',[p.name,p.username,sub,p.spans.map(s=>s[0]).join('')].join(' '));
     resize(reset);
     if (status==='large') message();
-    $('save').disabled = overflow;
+    $('save').disabled = overflow || sending;
   } catch (e) {
     $('save').disabled = true;
     message(e.message==='large'?'large':'error');
@@ -273,16 +282,48 @@ $('fitWidth').onclick = () => resize(true,true);
 $('smaller').onclick = () => { zoom=Math.max(.05,zoom/1.25); resize(); };
 $('larger').onclick = () => { zoom=Math.min(2,zoom*1.25); resize(); };
 new ResizeObserver(() => resize(true)).observe($('viewport'));
-$('save').onclick = () => {
+if (miniApp) {
+  $('save').querySelector('span').dataset.label = 'send';
+  $('save').querySelector('path').setAttribute('d','M3 3l18 9-18 9 3-9-3-9zm3 9h15');
+}
+
+async function sendToChat(blob) {
+  if (!initData) return message('auth');
+  if (blob.size > 4400000) return message('tooBig');
+  if (staticDemo) return message('api');
+  const response = await fetch(new URL('send', new URL(endpoint,location.href)), {
+    method:'POST', headers:{'X-Telegram-Init-Data':initData}, body:blob,
+    redirect:'error', signal:AbortSignal.timeout(30000)
+  });
+  if (response.status===403) return message('auth');
+  if (response.status===413) return message('tooBig');
+  message(response.ok && (await response.json()).ok ? 'sent' : 'delivery');
+}
+
+$('save').onclick = async () => {
+  if (sending) return;
   const name = post.key.replace('/','-')+'-'+variant+(choice('format')==='tiktok'?'-tiktok':'')+'.png';
-  canvas.toBlob(blob => {
+  if (miniApp) {
+    sending = $('save').disabled = true;
+    message('sending');
+  }
+  try {
+    const blob = await new Promise(resolve => canvas.toBlob(resolve));
     if (!blob) return message('error');
+    if (miniApp) return await sendToChat(blob);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
-  });
+  } catch {
+    message(miniApp ? 'delivery' : 'error');
+  } finally {
+    if (miniApp) {
+      sending = false;
+      update(false);
+    }
+  }
 };
 const fromHash = location.hash.slice(1);
 if (Object.hasOwn(layouts,fromHash)) $(fromHash).checked = true;

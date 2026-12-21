@@ -41,10 +41,13 @@ def download(url, photo=False):
         return f"data:{mime};base64," + base64.b64encode(body).decode()
 
 
-def spans(node, bold=False, italic=False):
+def spans(node, quotes, bold=False, italic=False):
     for child in node.children:
         if isinstance(child, NavigableString):
             yield [str(child), bold, italic]
+        elif id(child) in quotes:
+            for run in spans(child, quotes, bold, italic):
+                yield [*run[:3], run[3] if len(run) > 3 else None, quotes[id(child)]]
         elif child.name == "br":
             yield ["\n", False, False]
         elif child.name == "tg-emoji" and (key := emoji_key(child)):
@@ -52,7 +55,7 @@ def spans(node, bold=False, italic=False):
         elif "emoji" in child.get("class", []):
             yield [child.get_text(), False, False]
         else:
-            yield from spans(child, bold or child.name in ("b", "strong"), italic or child.name in ("i", "em"))
+            yield from spans(child, quotes, bold or child.name in ("b", "strong"), italic or child.name in ("i", "em"))
 
 
 def parse_post(html, key):
@@ -64,13 +67,15 @@ def parse_post(html, key):
         return item.get_text(strip=True) if item else ""
 
     attachments = extract(msg)
+    # The optional fifth field groups styled runs into distinct quote blocks.
+    quotes = {id(tag): n for n, tag in enumerate(msg.select("blockquote, .tgme_widget_message_text_quote"), 1)}
     runs = []
     for caption in msg.select(".js-message_text"):
         if caption.find_parent(class_="js-message_text"):
             continue
         if runs:
             runs.append(["\n", False, False])
-        runs.extend(spans(caption))
+        runs.extend(spans(caption, quotes))
     if not attachments and (not runs or msg.select_one(".tgme_widget_message_grouped_wrap")):
         raise ValueError("unsupported")
     # Keep the original single-photo response compatible with saved samples.
@@ -119,7 +124,7 @@ def load(link):
         previews = {item["src"]: None for item in post["attachments"] if item["src"]}
         for src in previews:
             previews[src] = pool.submit(download, src, True)
-        keys = [run[3] for run in post["spans"] if len(run) == 4]
+        keys = [run[3] for run in post["spans"] if len(run) >= 4 and run[3]]
         keys.extend(r[0] for r in post["reactions"] if r[0].startswith("custom:"))
         icons = schedule(keys, pool, download)
         for k, future in images.items():

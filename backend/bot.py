@@ -37,7 +37,7 @@ def editor_reply(message):
         url += "?post=" + key
         username, number = key.split("/")
         title = "Альбом" if group else f"Пост №{number}"
-        result["text"] = f"@{username} · {title}\nВыбери оформление и скачай PNG в редакторе."
+        result["text"] = f"@{username} · {title}\nВыбери оформление и нажми «В чат», чтобы получить PNG здесь."
     result["reply_markup"] = {"inline_keyboard": [
         [{"text": "Открыть редактор", "web_app": {"url": url}}],
         [{"text": "Открыть в браузере", "url": url}],

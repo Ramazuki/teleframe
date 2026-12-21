@@ -4,6 +4,7 @@ from http import HTTPStatus
 from urllib.parse import parse_qs
 
 from backend.bot import webhook
+from backend.delivery import deliver
 from backend.telegram import load, post_key
 
 SITE = "https://ramazuki.github.io"
@@ -19,12 +20,18 @@ def application(environ, start_response):
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(body))),
             ("Access-Control-Allow-Origin", SITE),
+            ("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
+            ("Access-Control-Allow-Headers", "Content-Type, X-Telegram-Init-Data"),
             ("Vary", "Origin"),
             ("Cache-Control", "no-store"),
             ("X-Content-Type-Options", "nosniff"),
         ])
         return [body]
 
+    if environ.get("PATH_INFO") == "/api/send":
+        if environ.get("HTTP_ORIGIN") != SITE:
+            return reply(403, {"error": "forbidden"})
+        return deliver(environ, reply)
     if environ.get("PATH_INFO") == "/api/telegram":
         return webhook(environ, reply)
     if environ.get("PATH_INFO") != "/api/post":

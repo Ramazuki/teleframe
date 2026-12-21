@@ -11,8 +11,8 @@ class QuietHandler(Handler):
 
 
 @contextmanager
-def preview_server():
-    with ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler) as server:
+def preview_server(handler=QuietHandler):
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         worker = Thread(target=server.serve_forever)
         worker.start()
         try:
