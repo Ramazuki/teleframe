@@ -12,3 +12,6 @@ if (theme && typeof theme === 'object') {
   }
   if (root.style.getPropertyValue('--tg-theme-bg-color')) root.classList.add('telegram');
 }
+if (!params.has('tgWebAppData') && !params.has('tgWebAppPlatform') && !document.documentElement.classList.contains('telegram')) {
+  document.documentElement.classList.add('site');
+}
