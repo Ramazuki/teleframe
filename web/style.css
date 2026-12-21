@@ -40,10 +40,13 @@ fieldset { margin-top:26px; min-width:0 }
 [for=day] i { background:#fff; border-color:#bccbdd }
 .toggles { margin-top:26px; padding-top:14px; border-top:1px solid var(--border) }
 .toggles>label { min-height:48px; justify-content:space-between; font-size:.97rem }
-input[type=checkbox] { appearance:none; cursor:pointer; padding:3px; margin:0; border-radius:20px; width:42px; background:#c5cfdb }
-input[type=checkbox]::before { content:''; display:block; width:18px; height:18px; background:white; border-radius:50%; box-shadow:0 1px 3px #0002 }
-input[type=checkbox]:checked { background:var(--blue) }
-input[type=checkbox]:checked::before { transform:translateX(18px) }
+/* Keep the thumb independent of WebKit's checkbox baseline and intrinsic height. */
+input[type=checkbox] {
+  -webkit-appearance:none; appearance:none; cursor:pointer;
+  flex:none; width:42px; height:24px; padding:0; margin:0; border-radius:20px;
+  background:#c5cfdb radial-gradient(circle,white 8.5px,transparent 9px) 3px center / 18px 18px no-repeat;
+}
+input[type=checkbox]:checked { background-color:var(--blue); background-position:21px center }
 #override { padding-inline:13px; margin-top:5px; font-size:.9rem }
 #override[hidden] { display:none }
 #count { text-align:right; font-size:1rem }
