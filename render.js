@@ -177,29 +177,58 @@ export function render(canvas, layout, p, opts, assets) {
   }
   const paragraphs = new Map();
   function paragraph(x,y,width,size,leading,draw=true) {
-    const key = [width,size].join('/');
+    const key = [width,size,leading].join('/');
     if (!paragraphs.has(key)) {
-      paragraphs.set(key, lines(p.spans,width,(value,bold,italic) => {
+      const blocks = [];
+      for (const run of p.spans) {
+        const quote = run[4];
+        if (!blocks.length || blocks.at(-1).quote !== quote) blocks.push({quote,runs:[]});
+        blocks.at(-1).runs.push(run);
+      }
+      const measure = (value,bold,italic) => {
         font(size,bold?700:400,italic);
         return Object.hasOwn(assets.icons,value) ? size : ctx.measureText(value).width;
-      },assets.icons,size));
+      };
+      for (const block of blocks) {
+        const available = block.quote ? width-40 : width;
+        block.rows = lines(block.runs,available,measure,assets.icons,size);
+        block.height = block.rows.reduce((h,row) => h + rowHeight(row),0);
+      }
+      paragraphs.set(key,blocks);
+    }
+    function rowHeight(row) {
+      return row.length ? leading : Math.round(leading*0.7);
     }
     let h = 0;
-    for (const row of paragraphs.get(key)) {
-      if (draw && painting) {
-        ctx.fillStyle = c.ink;
-        ctx.textBaseline = 'alphabetic';
-        ctx.textAlign = 'left';
-        for (const t of row) {
-          if (t.icon || Object.hasOwn(assets.icons,t.value)) {
-            ctx.drawImage(t.icon || assets.icons[t.value],x+t.x,y+h+1,size,size);
-          } else {
-            font(size,t.bold?700:400,t.italic);
-            ctx.fillText(t.value,x+t.x,y+h+(leading+size*0.69)/2);
+    for (const {quote,rows,height} of paragraphs.get(key)) {
+      if (!rows.length) continue;
+      if (quote) {
+        if (h) h += 7;
+        if (draw && painting) {
+          box(x,y+h,width,height+14,7,c.chip);
+          box(x,y+h,4,height+14,2,c.accent);
+          text('”',x+width-13,y+h+17,25,700,c.accent,'center');
+        }
+        h += 7;
+      }
+      const left = x + (quote ? 13 : 0);
+      for (const row of rows) {
+        if (draw && painting) {
+          ctx.fillStyle = c.ink;
+          ctx.textBaseline = 'alphabetic';
+          ctx.textAlign = 'left';
+          for (const t of row) {
+            if (t.icon || Object.hasOwn(assets.icons,t.value)) {
+              ctx.drawImage(t.icon || assets.icons[t.value],left+t.x,y+h+1,size,size);
+            } else {
+              font(size,t.bold?700:400,t.italic);
+              ctx.fillText(t.value,left+t.x,y+h+(leading+size*0.69)/2);
+            }
           }
         }
+        h += rowHeight(row);
       }
-      h += row.length ? leading : Math.round(leading*0.7);
+      if (quote) h += 12;
     }
     return h;
   }
