@@ -1,0 +1,84 @@
+/* Adapted from @telegram-apps/telegram-ui 2.1.13 Button and SegmentedControl.
+   MIT, XeleneStudio. See assets/TelegramUI-LICENSE.txt. */
+:root {
+  --tgui--button_color:var(--tg-theme-button-color,#168acd);
+  --tgui--button_text_color:var(--tg-theme-button-text-color,#fff);
+  --tgui--link_color:var(--tg-theme-link-color,#087ac2);
+  --tgui--secondary_fill:#e8f3fb;
+  --tgui--tertiary_bg_color:#edf1f5;
+  --tgui--segmented_control_active_bg:#fff;
+  --blue:var(--tgui--button_color);
+}
+.actions button {
+  display:inline-flex; align-items:center; justify-content:center;
+  border:none; min-inline-size:80px; max-inline-size:100%;
+  height:50px; padding:10px 12px; box-sizing:border-box;
+}
+#save,#load { color:var(--tgui--button_text_color); background:var(--tgui--button_color) }
+#settings { color:var(--tgui--link_color); background:var(--tgui--secondary_fill) }
+#done { color:var(--tgui--link_color) }
+#sheet { animation:sheet-in .26s ease-in-out }
+#sheet.closing { animation:sheet-out .22s ease-in-out forwards }
+#sheet::backdrop { animation:veil .26s ease-in-out }
+#sheet.closing::backdrop { animation:veil .22s ease-in-out reverse forwards }
+@keyframes sheet-in { from { transform:translateY(100%) } }
+@keyframes sheet-out { to { transform:translateY(100%) } }
+@keyframes veil { from { opacity:0 } to { opacity:1 } }
+@media (prefers-reduced-motion:reduce) {
+  #sheet,#sheet.closing,#sheet::backdrop,#sheet.closing::backdrop { animation:none }
+}
+@media (max-width:760px), (max-width:960px) and (max-height:520px) {
+  header { gap:10px; padding-block:6px; min-height:60px }
+  header h1 { display:none }
+  header .formats { flex:1; min-inline-size:0; max-width:370px; margin:0 }
+  .formats legend { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .formats .choices,.layouts .choices,.langs {
+    position:relative; gap:0; isolation:isolate; border-radius:14px;
+    background:var(--tgui--tertiary_bg_color); padding:2px;
+  }
+  .formats .choices::before,.layouts .choices::before {
+    content:""; position:absolute; inset:2px auto 2px 2px;
+    width:calc(50% - 2px); border-radius:12px;
+    background:var(--tgui--segmented_control_active_bg);
+    box-shadow:0 1px 5px #142c481f;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .choices::before { transition:transform .19s ease-in-out }
+    input[type=checkbox]::before { transition:transform .16s ease-in-out }
+  }
+  .choices:has(input:nth-of-type(2):checked)::before { transform:translateX(100%) }
+  :is(.formats,.layouts) .choices label {
+    position:relative; flex:1 1 0; min-height:44px; border:0; background:none;
+    color:var(--secondary); gap:5px; box-shadow:none; white-space:nowrap;
+  }
+  :is(.formats,.layouts) .choices input:checked+label { color:var(--tgui--link_color); background:transparent; box-shadow:none }
+  .langs button { width:44px; height:44px; border-radius:12px }
+  .formats small { font-size:.72rem }
+  .actions button { padding-inline:5px }
+  .sheet-heading { padding-top:14px }
+  .sheet-heading::before {
+    content:""; position:absolute; top:7px; left:calc(50% - 18px);
+    width:36px; height:4px; background:#c7cfd8; border-radius:4px;
+  }
+}
+@media (max-width:359px) { .formats label { font-size:.82rem } }
+
+.telegram {
+  --surface:var(--tg-theme-bg-color);
+  --panel:var(--tg-theme-secondary-bg-color,#edf1f5);
+  --ink:var(--tg-theme-text-color,#192638);
+  --secondary:var(--tg-theme-hint-color,#647389);
+  --border:color-mix(in srgb,var(--ink) 12%,var(--surface));
+  --tgui--tertiary_bg_color:var(--panel);
+  --tgui--segmented_control_active_bg:var(--surface);
+  --tgui--secondary_fill:color-mix(in srgb,var(--blue) 14%,var(--surface));
+  color:var(--ink); background:var(--surface);
+}
+.telegram :is(#sheet,.sheet-heading,.tools,.actions,.langs [aria-pressed=true],#margins input) {
+  background:var(--surface);
+}
+.telegram :is(section,.input,#safeOptions details,.tools button:hover) { background:var(--panel) }
+.telegram :is(.input,.tools,#margins input) { border-color:var(--border) }
+.telegram :is(.input input,.themes label) { color:var(--ink) }
+.telegram .themes input:checked+label { background:var(--tgui--secondary_fill); color:var(--tgui--link_color) }
+.telegram :is(#warning,#status.error) { color:var(--tg-theme-destructive-text-color,#e55b42) }

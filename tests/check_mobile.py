@@ -17,7 +17,7 @@ def check_bounds(page, width, height):
         const v = document.querySelector("#viewport").getBoundingClientRect();
         return c.width > 0 && c.top >= v.top && c.bottom <= v.bottom && c.width <= v.width;
     }""")
-    for selector in ("#save", "#settings", "#load", "#larger", "#fitWidth", "label[for=A]", "label[for=B]"):
+    for selector in ("label[for=tiktok]", "label[for=original]", "#save", "#settings", "#load", "#larger", "#fitWidth", "label[for=A]", "label[for=B]"):
         box = page.locator(selector).bounding_box()
         assert box and min(box["width"], box["height"]) >= 44, (selector,box)
         assert 0 <= box["x"] <= width - box["width"] + 1, (selector,box)
@@ -56,7 +56,7 @@ def test_phone(browser, engine, width, height, base_url):
     if width in (390,412):
         page.screenshot(path=f"{prefix}-settings.png")
     page.tap("#done")
-    assert not page.locator("dialog").is_visible()
+    page.wait_for_selector("dialog", state="hidden")
     check_bounds(page,width,height)
     if width in (390,412):
         page.screenshot(path=f"{prefix}-card.png")

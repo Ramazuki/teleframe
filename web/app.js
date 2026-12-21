@@ -224,11 +224,38 @@ $('settings').onclick = () => {
   sheet.showModal();
   sheet.scrollTop = 0;
 };
-$('done').onclick = () => sheet.close();
-sheet.onclose = () => sheet.before($('preferences'));
-compact.onchange = event => {
-  if (!event.matches && sheet.open) sheet.close();
+function closeSheet() {
+  if (!sheet.open || sheet.classList.contains('closing')) return;
+  sheet.classList.add('closing');
+  const animation = sheet.getAnimations().find(a => a.animationName === 'sheet-out');
+  if (animation) animation.finished.then(() => sheet.close(), () => sheet.close());
+  else sheet.close();
+}
+$('done').onclick = closeSheet;
+sheet.oncancel = event => { event.preventDefault(); closeSheet(); };
+sheet.onclick = event => {
+  if (event.target !== sheet) return;
+  const r = sheet.getBoundingClientRect();
+  if (event.clientY < r.top || event.clientX < r.left || event.clientX > r.right) closeSheet();
 };
+sheet.onclose = () => {
+  sheet.classList.remove('closing');
+  sheet.before($('preferences'));
+};
+
+const formats = document.querySelector('.formats');
+formats.addEventListener('input', event => {
+  if (compact.matches) update(true);
+});
+function arrangeControls() {
+  if (compact.matches) document.querySelector('header').prepend(formats);
+  else {
+    if (sheet.open) sheet.close();
+    document.querySelector('.layouts').after(formats);
+  }
+}
+compact.onchange = arrangeControls;
+arrangeControls();
 
 $('source').onsubmit = event => { event.preventDefault(); load(); };
 $('url').oninput = () => { if (status!=='loading') message(); };

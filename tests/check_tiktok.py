@@ -60,6 +60,7 @@ with preview_server() as base_url, sync_playwright() as pw:
         page.click('#settings')
         page.click('#simulate')
         page.click('#done')
+        page.wait_for_selector('#sheet',state='hidden')
         assert page.is_visible('#guide')
         if engine.name=='chromium':
             page.screenshot(path=out/'tiktok-mobile.png')
@@ -124,8 +125,6 @@ with preview_server() as base_url, sync_playwright() as pw:
         page.reload()
         page.wait_for_selector('#warning')
         assert page.is_disabled('#save')
-        page.click('#settings')
         page.click('label[for=original]')
-        page.click('#done')
         assert page.is_enabled('#save')
         browser.close()
