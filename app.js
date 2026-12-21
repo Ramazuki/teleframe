@@ -1,6 +1,6 @@
 import { tiktok, defaults, limits } from './tiktok.js?v=attachments1';
-import { layout as A } from './A/layout.js';
-import { layout as B } from './B/layout.js';
+import { layout as A } from './A/layout.js?v=draft1';
+import { layout as B } from './B/layout.js?v=draft1';
 import { picture, render, resources } from './render.js?v=quotes1';
 
 const layouts = {A,B};
@@ -12,7 +12,12 @@ const launch = new URLSearchParams(location.hash.slice(1));
 const initData = launch.get('tgWebAppData');
 const miniApp = launch.has('tgWebAppData') || launch.has('tgWebAppPlatform');
 let sending = false;
+const draft = new URLSearchParams(location.search).get('draft');
 const labels = {
+  draft:['Личный черновик','Private draft'], refresh:['Обновить черновик','Refresh draft'],
+  expired:['Черновик недоступен. Перешлите сообщение боту ещё раз.','Draft unavailable. Forward the message to the bot again.'],
+  unavailable:['Черновик временно недоступен. Попробуйте позже.','Draft temporarily unavailable. Try again later.'],
+  privateLarge:['PNG больше 4,4 МБ. Попробуйте формат TikTok.','PNG exceeds 4.4 MB. Try TikTok format.'],
   send:['В чат','Send to chat'], sending:['Отправляю…','Sending…'],
   sent:['PNG отправлен в чат с ботом.','PNG sent to the bot chat.'],
   auth:['Откройте редактор заново через бота.','Reopen the editor from the bot.'],
@@ -126,7 +131,8 @@ function update(reset=true) {
   }
   detail[variant] = $('detail').checked;
   $('detailLabel').textContent = tr('detail'+variant);
-  $('override').hidden = !$('subscribers').checked;
+  $('override').hidden = draft !== null || !$('subscribers').checked;
+  for (const id of ['subscribers','views','reactions']) $(id).closest('label').hidden = draft !== null;
   const format = choice('format');
   const vertical = format==='tiktok';
   $('safeOptions').hidden = !vertical;
@@ -188,13 +194,19 @@ function translate() {
     $(id).title = tr(id);
     $(id).setAttribute('aria-label',tr(id));
   }
+  if (draft !== null) {
+    $('url').value = tr('draft');
+    $('load').title = tr('refresh');
+    $('load').setAttribute('aria-label',tr('refresh'));
+  }
   message(status);
   update();
 }
 
 async function load(sample=false) {
   const link = $('url').value.trim();
-  if (!/^((https?:\/\/)?t\.me\/)(s\/)?[a-z][a-z0-9_]{2,31}\/[1-9]\d{0,9}\/?([?#].*)?$/i.test(link)) {
+  if (draft !== null && (!initData || !/^[a-f0-9]{64}$/.test(draft))) return message('auth');
+  if (draft === null && !/^((https?:\/\/)?t\.me\/)(s\/)?[a-z][a-z0-9_]{2,31}\/[1-9]\d{0,9}\/?([?#].*)?$/i.test(link)) {
     message('invalid');
     $('url').focus();
     return;
@@ -206,10 +218,16 @@ async function load(sample=false) {
   try {
     const local = sample || staticDemo;
     const url = local ? './assets/sample.json' : endpoint + '?url=' + encodeURIComponent(link.split(/[?#]/)[0]);
-    const response = await fetch(url);
+    const response = draft === null ? await fetch(url) : await fetch(new URL('draft', new URL(endpoint,location.href)), {
+      method:'POST', headers:{'X-Telegram-Init-Data':initData}, body:draft,
+      cache:'no-store', redirect:'error', referrerPolicy:'no-referrer'
+    });
     if (!response.headers.get('content-type')?.includes('application/json')) throw Error('api');
     const data = await response.json();
-    if (!response.ok) throw Error(data.error);
+    if (!response.ok) {
+      if (draft !== null && response.status===404) throw Error('expired');
+      throw Error(data.error);
+    }
     const [image,avatar] = await Promise.all([picture(data.image),picture(data.avatar)]);
     const icons = Object.fromEntries(await Promise.all(
       Object.entries(data.icons || {}).map(async ([name,src]) => [name,await picture(src)])
@@ -226,6 +244,12 @@ async function load(sample=false) {
     message(local && staticDemo ? 'sample' : '');
     update();
   } catch(e) {
+    if (draft !== null && ['expired','auth'].includes(e.message)) {
+      post = null;
+      canvas.width = 0;
+      canvas.removeAttribute('aria-label');
+      $('save').disabled = true;
+    }
     message(Object.hasOwn(labels,e.message) ? e.message : 'network');
   } finally {
     $('load').disabled = false;
@@ -289,14 +313,14 @@ if (miniApp) {
 
 async function sendToChat(blob) {
   if (!initData) return message('auth');
-  if (blob.size > 4400000) return message('tooBig');
+  if (blob.size > 4400000) return message(draft !== null ? 'privateLarge' : 'tooBig');
   if (staticDemo) return message('api');
   const response = await fetch(new URL('send', new URL(endpoint,location.href)), {
     method:'POST', headers:{'X-Telegram-Init-Data':initData}, body:blob,
     redirect:'error', signal:AbortSignal.timeout(30000)
   });
   if (response.status===403) return message('auth');
-  if (response.status===413) return message('tooBig');
+  if (response.status===413) return message(draft !== null ? 'privateLarge' : 'tooBig');
   message(response.ok && (await response.json()).ok ? 'sent' : 'delivery');
 }
 
@@ -326,13 +350,21 @@ $('save').onclick = async () => {
   }
 };
 const fromHash = location.hash.slice(1);
+if (draft !== null) {
+  $('url').readOnly = true;
+  $('url').previousElementSibling.style.display = 'none';
+  document.querySelector('label[for=url]').dataset.label = 'draft';
+  $('load').querySelector('path').setAttribute('d','M20 6v5h-5M20 11a8 8 0 1 0-2 7');
+}
 if (Object.hasOwn(layouts,fromHash)) $(fromHash).checked = true;
 translate();
 $('load').disabled = true;
 try {
   assets = await resources();
   const key = new URLSearchParams(location.search).get('post');
-  if (key && /^[a-z][a-z0-9_]{2,31}\/[1-9][0-9]{0,9}$/i.test(key)) {
+  if (draft !== null) {
+    await load();
+  } else if (key && /^[a-z][a-z0-9_]{2,31}\/[1-9][0-9]{0,9}$/i.test(key)) {
     $('url').value = 'https://t.me/' + key;
     await load();
   } else {
