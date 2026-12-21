@@ -18,7 +18,7 @@ with preview_server() as base, sync_playwright() as pw:
         page.on('request',lambda r:requests.append(r.url))
         page.route('**/api/draft',lambda r:r.fulfill(json=fixture))
         page.route('**/api/send',lambda r:r.fulfill(json={'ok':True}))
-        url = base+'?draft='+draft
+        url = base+'?lang=ru&draft='+draft
         page.goto(url)
         page.wait_for_selector('#status:not(:empty)')
         assert page.is_disabled('#save')

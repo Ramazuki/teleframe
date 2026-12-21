@@ -32,7 +32,7 @@ with preview_server(UploadHandler) as base, sync_playwright() as pw:
         page.route('**/api/post?*', lambda r: r.fulfill(json=fixture))
         auth = 'user=%7B%22id%22%3A123%7D&hash=fake'
 
-        page.goto(base + '?post=channel/12#tgWebAppData=' + quote(auth, safe=''))
+        page.goto(base + '?lang=ru&post=channel/12#tgWebAppData=' + quote(auth, safe=''))
         page.wait_for_selector('#save:enabled')
         assert page.inner_text('#save') == 'В чат'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

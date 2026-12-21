@@ -4,7 +4,7 @@ import json
 import os
 import unittest
 from unittest.mock import patch
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from cryptography.fernet import Fernet
 
@@ -40,7 +40,7 @@ class Drafts(unittest.TestCase):
     def draft(self, reply):
         rows = reply['reply_markup']['inline_keyboard']
         self.assertEqual(len(rows),1)
-        return urlsplit(rows[0][0]['web_app']['url']).query.split('=')[1]
+        return parse_qs(urlsplit(rows[0][0]['web_app']['url']).query)['draft'][0]
 
     def read(self, draft, status=200, auth=None):
         data = draft.encode()

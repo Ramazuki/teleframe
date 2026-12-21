@@ -3,6 +3,7 @@ import hmac
 import json
 import os
 
+from .bot_text import TEXT
 from .telegram import post_key
 from .albums import claim
 from .drafts import store
@@ -19,13 +20,23 @@ def editor_reply(message):
     result = {"method": "sendMessage", "chat_id": chat["id"]}
     text = message.get("text", "").strip()
     origin = message.get("forward_origin")
-    url = EDITOR
+    code = (message.get("from", {}).get("language_code") or "").lower().split("-")[0]
+    lang = "ru" if code == "ru" else "en"
+    parts = text.split(maxsplit=1)
+    command = parts[0].split("@")[0].lower() if parts and not origin else ""
+    if command == "/help" and len(parts) == 2 and parts[1].lower() in TEXT:
+        lang = parts[1].lower()
+    labels = TEXT[lang]
     if message.get("has_protected_content"):
-        return dict(result, text="Это сообщение защищено от пересылки.")
-    if not origin and text.split("@", 1)[0].split(" ", 1)[0] in ("/start", "/help"):
-        result["text"] = ("Пришли сообщение, перешли пост или отправь публичную ссылку. "
-                          "Личные сообщения и разрешённые пересылки из закрытых каналов "
-                          "открываются только у тебя в Telegram. Черновик удалится через час.")
+        return dict(result, text=labels["protected"])
+    url = EDITOR + "?lang=" + lang
+    if command in ("/start", "/help"):
+        result["text"] = labels[command[1:]]
+        result["link_preview_options"] = {"is_disabled": True}
+        button = labels["example"]
+    elif command.startswith("/") and any(e.get("type") == "bot_command" and e.get("offset") == 0
+                                          for e in message.get("entities", [])):
+        return dict(result, text=labels["unknown"])
     else:
         try:
             if origin:
@@ -36,30 +47,30 @@ def editor_reply(message):
             key = post_key(text)
         except (ValueError, KeyError):
             if not origin and text.lower().startswith(("https://t.me/c/", "http://t.me/c/", "t.me/c/")):
-                return dict(result, text="Перешли сам пост из закрытого канала. Приватная ссылка не даёт доступа к нему.")
+                return dict(result, text=labels["private_link"])
             try:
                 draft = store(message)
             except (OSError, HTTPException):
-                return dict(result, text="Хранилище черновиков временно недоступно. Попробуй позже.")
+                return dict(result, text=labels["unavailable"])
             except ValueError:
-                return dict(result, text="Пришли текст, фото, видео, файл или стикер.")
+                return dict(result, text=labels["unsupported"])
             if not draft:
                 return {}
-            result["text"] = ("Черновик доступен только тебе в Telegram в течение часа. "
-                              "Оформи сообщение и нажми «В чат», чтобы получить PNG.")
+            result["text"] = labels["draft"]
             result["reply_markup"] = {"inline_keyboard":[[
-                {"text":"Открыть редактор", "web_app":{"url":EDITOR+"?draft="+draft}}
+                {"text":labels["editor"], "web_app":{"url":url+"&draft="+draft}}
             ]]}
             return result
         if group and not claim(chat["id"], group):
             return {}
-        url += "?post=" + key
+        url += "&post=" + key
         username, number = key.split("/")
-        title = "Альбом" if group else f"Пост №{number}"
-        result["text"] = f"@{username} · {title}\nВыбери оформление и нажми «В чат», чтобы получить PNG здесь."
+        title = labels["album"] if group else labels["post"].format(number=number)
+        result["text"] = f"@{username} · {title}\n{labels['export']}"
+        button = labels["editor"]
     result["reply_markup"] = {"inline_keyboard": [
-        [{"text": "Открыть редактор", "web_app": {"url": url}}],
-        [{"text": "Открыть в браузере", "url": url}],
+        [{"text": button, "web_app": {"url": url}}],
+        [{"text": labels["browser"], "url": url}],
     ]}
     return result
 
