@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TG Screener</title>
+  <meta name="post-api" content="./api/post">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="assets/mark.svg" width="36" height="36" alt="">TG Screener</h1>
+    <div class="langs"><button type="button" lang="ru" aria-pressed="true">RU</button><button type="button" lang="en" aria-pressed="false">EN</button></div>
+  </header>
+  <main>
+    <aside>
+      <form id="source" action="api/post" method="get">
+        <label for="url" data-label="url">Ссылка на пост</label>
+        <div class="input">
+          <svg viewBox="0 0 24 24"><path d="M10 13.8a5 5 0 0 0 7 0l3.2-3.2a5 5 0 0 0-7-7L11.3 5.5M14 10a5 5 0 0 0-7 0l-3.2 3.2a5 5 0 0 0 7 7l1.9-1.9"/></svg>
+          <input id="url" name="url" value="https://t.me/ramazukitg/22" inputmode="url" enterkeyhint="go" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="status">
+          <button type="submit" id="load" aria-label="Загрузить пост"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+        </div>
+        <div role="status" id="status"></div>
+      </form>
+      <div id="options">
+        <fieldset class="layouts">
+          <legend data-label="layout">Оформление поста</legend>
+          <div class="choices">
+            <input id="A" name="layout" value="A" type="radio" checked><label for="A">
+              <svg viewBox="0 0 54 46"><rect x="6" y="2" width="42" height="10" rx="5"/><circle cx="12" cy="7" r="2.6"/><path d="M18 7h17"/><rect x="10" y="16" width="34" height="27" rx="4"/><path d="M15 33h24m-24 5h16"/><rect x="15" y="20" width="24" height="9" rx="1"/></svg>
+              <span data-label="A">Чат</span></label>
+            <input id="B" name="layout" value="B" type="radio"><label for="B">
+              <svg viewBox="0 0 54 46"><rect x="8" y="3" width="38" height="40" rx="5"/><circle cx="16" cy="11" r="3"/><path d="M23 10h15m-15 4h9M14 33h26m-26 5h17"/><rect x="13" y="18" width="28" height="11" rx="1"/></svg>
+              <span data-label="B">Карточка</span></label>
+          </div>
+        </fieldset>
+        <div id="preferences">
+          <fieldset class="themes">
+            <legend data-label="theme">Цветовая тема</legend>
+            <div class="choices">
+              <input id="night" name="theme" value="night" type="radio" checked><label for="night"><i></i><span data-label="night">Ночь</span></label>
+              <input id="darkblue" name="theme" value="darkblue" type="radio"><label for="darkblue"><i></i><span data-label="darkblue">Сумерки</span></label>
+              <input id="day" name="theme" value="day" type="radio"><label for="day"><i></i><span data-label="day">День</span></label>
+            </div>
+          </fieldset>
+          <div class="toggles">
+            <label for="detail"><span id="detailLabel">Дата публикации</span><input type="checkbox" id="detail" name="detail" checked></label>
+            <label for="reactions"><span data-label="reactions">Реакции</span><input type="checkbox" id="reactions" name="reactions" checked></label>
+            <label for="views"><span data-label="views">Просмотры</span><input type="checkbox" id="views" name="views" checked></label>
+            <label for="subscribers"><span data-label="subscribers">Подписчики</span><input type="checkbox" id="subscribers" name="subscribers" checked></label>
+            <div class="input" id="override"><label for="count" data-label="number">Вместо числа</label><input id="count" name="count" type="text" autocomplete="off"></div>
+          </div>
+        </div>
+        <dialog id="sheet" aria-labelledby="sheetTitle" closedby="any">
+          <div class="sheet-heading">
+            <h2 id="sheetTitle" data-label="settings">Настройки</h2>
+            <button type="button" id="done" data-label="done" autofocus>Готово</button>
+          </div>
+        </dialog>
+      </div>
+      <div class="actions">
+        <button type="button" id="settings" aria-haspopup="dialog" aria-controls="sheet">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+          <span data-label="settings">Настройки</span>
+        </button>
+        <button type="button" id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span data-label="save">Скачать PNG</span></button>
+      </div>
+    </aside>
+    <section>
+      <div id="viewport" role="region" aria-label="Предпросмотр" tabindex="0"><canvas width="1080" height="1920"></canvas></div>
+      <div class="tools">
+        <button type="button" id="smaller" aria-label="Уменьшить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button type="button" id="fit" aria-label="Вписать"></button>
+        <button type="button" id="larger" aria-label="Увеличить"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button type="button" id="fitWidth" aria-label="По ширине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5v14M22 5v14M5 12h14M9 8l-4 4 4 4m6-8 4 4-4 4"/></svg></button>
+        <span id="dimensions"></span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
