@@ -1,12 +1,12 @@
 """One editor link per forwarded album. The public widget supplies every item."""
 import hashlib
 import json
-import os
 import threading
 import time
 from collections import OrderedDict
 from urllib.request import Request, build_opener
 
+from .storage import redis_credentials
 from .telegram import NoRedirect
 
 TTL = 3600
@@ -17,8 +17,7 @@ _lock = threading.Lock()
 def claim(chat_id, group_id):
     # No captions, photos or original links in the deduplication store.
     key = "album:" + hashlib.sha256(f"{chat_id}:{group_id}".encode()).hexdigest()
-    url = os.getenv("UPSTASH_REDIS_REST_URL", "")
-    token = os.getenv("UPSTASH_REDIS_REST_TOKEN")
+    url, token = redis_credentials()
     if url.startswith("https://") and token:
         req = Request(url, json.dumps(["SET", key, "1", "NX", "EX", TTL]).encode(),
                       {"Authorization": "Bearer " + token, "Content-Type": "application/json"})

@@ -9,7 +9,7 @@ from app import application
 @patch.dict("os.environ", {"WEBHOOK_SECRET": "test-key"})
 class BotTest(unittest.TestCase):
     def send(self, secret="test-key", chat="private", **fields):
-        body = json.dumps({"message": {"chat": {"type": chat, "id": 42}, **fields}}).encode()
+        body = json.dumps({"message": {"chat": {"type": chat, "id": 42}, "message_id": 1, "date": 1700000000, **fields}}).encode()
         env = {"REQUEST_METHOD": "POST", "PATH_INFO": "/api/telegram",
                "CONTENT_LENGTH": str(len(body)), "wsgi.input": io.BytesIO(body),
                "HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN": secret}
@@ -27,6 +27,7 @@ class BotTest(unittest.TestCase):
         url = result["reply_markup"]["inline_keyboard"][0][0]["web_app"]["url"]
         self.assertEqual(url,"https://ramazuki.github.io/tg-screener/?post=ramazukitg/22")
 
+    @patch.dict("os.environ", DRAFT_KEY="")
     def test_limits(self):
         self.send(secret="bad")
         self.assertEqual(self.send(chat="group", text="/start"), {})

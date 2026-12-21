@@ -28,7 +28,7 @@ class Attachments(unittest.TestCase):
         self.assertEqual(files[1]['src'],'sticker')
         self.assertFalse(files[2]['src'])
 
-    @patch.dict("os.environ", {"UPSTASH_REDIS_REST_URL":""})
+    @patch.dict("os.environ", {"UPSTASH_REDIS_REST_URL":"", "KV_REST_API_URL":""})
     @patch("backend.albums._seen", new_callable=OrderedDict)
     def test_forward_once(self, seen):
         msg = dict(chat=dict(id=14,type='private'),media_group_id='999',

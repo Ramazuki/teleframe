@@ -5,6 +5,7 @@ from urllib.parse import parse_qs
 
 from backend.bot import webhook
 from backend.delivery import deliver
+from backend.drafts import open_draft
 from backend.telegram import load, post_key
 
 SITE = "https://ramazuki.github.io"
@@ -28,9 +29,11 @@ def application(environ, start_response):
         ])
         return [body]
 
-    if environ.get("PATH_INFO") == "/api/send":
+    if environ.get("PATH_INFO") in {"/api/send", "/api/draft"}:
         if environ.get("HTTP_ORIGIN") != SITE:
             return reply(403, {"error": "forbidden"})
+        if environ["PATH_INFO"] == "/api/draft":
+            return open_draft(environ, reply)
         return deliver(environ, reply)
     if environ.get("PATH_INFO") == "/api/telegram":
         return webhook(environ, reply)

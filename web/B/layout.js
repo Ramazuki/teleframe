@@ -15,9 +15,9 @@ export function layout({p,c,opts,box,avatar,text,byline,paragraph,media,footer,f
   avatar(contentX+23,y+37,23);
   const headingX = contentX + 58;
   const dateWidth = p.date ? fit(p.date,14,400)+12 : 0;
-  text(p.name,headingX,y+26,21,700,c.ink,'left',contentWidth-58-dateWidth);
-  if (p.date) text(p.date,x+width-inset,y+26,14,400,c.muted,'right');
-  byline(headingX,y+50,contentWidth-58,16);
+  text(p.name,headingX,y+(p.username ? 26 : 37),21,700,c.ink,'left',contentWidth-58-dateWidth);
+  if (p.date) text(p.date,x+width-inset,y+(p.username ? 26 : 37),14,400,c.muted,'right');
+  if (p.username) byline(headingX,y+50,contentWidth-58,16);
   if (photoHeight) media(x,photoY,width,0);
   if (captionHeight) paragraph(contentX,captionY,contentWidth,20,24);
   footer(contentX,footerY,contentWidth);

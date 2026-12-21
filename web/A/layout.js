@@ -6,9 +6,9 @@ export function layout({ p, c, opts, box, avatar, text, byline, fit, paragraph, 
 
   box(headerX, headerY, headerWidth, headerHeight, 31, c.header);
   avatar(headerX + 33, headerY + 31, 25);
-  text(p.name, headerX + 69, headerY + 20, 23, 700,
+  text(p.name, headerX + 69, headerY + (p.username ? 20 : 31), 23, 700,
     c.ink, 'left', headerWidth - 86);
-  byline(headerX + 69, headerY + 43, headerWidth - 86, 16);
+  if (p.username) byline(headerX + 69, headerY + 43, headerWidth - 86, 16);
 
   let cardY = headerY + headerHeight + 12;
   if (opts.detail && p.date) {
