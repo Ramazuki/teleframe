@@ -44,7 +44,7 @@
   }
   @media (prefers-reduced-motion:no-preference) {
     .choices::before { transition:transform .19s ease-in-out }
-    input[type=checkbox]::before { transition:transform .16s ease-in-out }
+    input[type=checkbox] { transition:background-position .16s ease-in-out }
   }
   .choices:has(input:nth-of-type(2):checked)::before { transform:translateX(100%) }
   :is(.formats,.layouts) .choices label {
