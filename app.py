@@ -3,6 +3,7 @@ import json
 from http import HTTPStatus
 from urllib.parse import parse_qs
 
+from backend.bot import webhook
 from backend.telegram import load, post_key
 
 SITE = "https://ramazuki.github.io"
@@ -24,6 +25,8 @@ def application(environ, start_response):
         ])
         return [body]
 
+    if environ.get("PATH_INFO") == "/api/telegram":
+        return webhook(environ, reply)
     if environ.get("PATH_INFO") != "/api/post":
         return reply(404, {"error": "missing"})
     if environ.get("REQUEST_METHOD") != "GET":

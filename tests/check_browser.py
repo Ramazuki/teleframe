@@ -77,5 +77,13 @@ with preview_server() as base_url, sync_playwright() as pw:
     assert page.locator("#url").get_attribute("aria-invalid") == "true"
     page.locator("#larger").click()
     assert pixels() == original
+    page.route("**/api/post?*", lambda route: route.fulfill(json={
+        "name":"Test", "username":"@channel", "key":"channel/22",
+        "spans":[["Test",False,False]], "reactions":[]}))
+    with page.expect_request("**/api/post?*", timeout=5000) as request:
+        page.goto(base_url + "?post=channel/22")
+    assert request.value.url.endswith("url=https%3A%2F%2Ft.me%2Fchannel%2F22")
+    page.wait_for_selector("#save:enabled", timeout=5000)
+    assert "@channel" in label()
     assert not errors, errors
     browser.close()

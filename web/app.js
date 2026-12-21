@@ -256,7 +256,13 @@ translate();
 $('load').disabled = true;
 try {
   assets = await resources();
-  await load(true);
+  const key = new URLSearchParams(location.search).get('post');
+  if (key && /^[a-z][a-z0-9_]{2,31}\/[1-9][0-9]{0,9}$/i.test(key)) {
+    $('url').value = 'https://t.me/' + key;
+    await load();
+  } else {
+    await load(true);
+  }
 } catch (error) {
   message('media');
   console.error(error);
