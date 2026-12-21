@@ -3,16 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>TG Screener</title>
+  <title>Teleframe</title>
+  <script src="theme.js?v=teleframe1"></script>
   <meta name="post-api" content="https://tg-screener-api.vercel.app/api/post">
-  <link rel="icon" href="assets/mark.svg">
+
   <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=teleframe1">
+  <link rel="stylesheet" href="telegram.css?v=teleframe1">
+  <script type="module" src="app.js?v=teleframe1"></script>
 </head>
 <body>
   <header>
-    <h1><img src="assets/mark.svg" width="36" height="36" alt="">TG Screener</h1>
+    <h1>Teleframe</h1>
     <div class="langs"><button type="button" lang="ru" aria-pressed="true">RU</button><button type="button" lang="en" aria-pressed="false">EN</button></div>
   </header>
   <main>
@@ -39,14 +41,14 @@
               <span data-label="B">Карточка</span></label>
           </div>
         </fieldset>
-        <div id="preferences">
-          <fieldset class="formats">
+        <fieldset class="formats">
             <legend data-label="format">Формат экспорта</legend>
             <div class="choices">
               <input id="original" type="radio" name="format" value="original" checked><label for="original" data-label="original">Оригинал</label>
               <input id="tiktok" type="radio" name="format" value="tiktok"><label for="tiktok">TikTok <small>9:16</small></label>
             </div>
           </fieldset>
+        <div id="preferences">
           <div id="safeOptions" hidden>
             <label for="simulate"><span data-label="simulate">Показать интерфейс TikTok</span><input type="checkbox" id="simulate"></label>
             <details>
@@ -71,7 +73,7 @@
             <div class="input" id="override"><label for="count" data-label="number">Вместо числа</label><input id="count" name="count" type="text" autocomplete="off"></div>
           </div>
         </div>
-        <dialog id="sheet" aria-labelledby="sheetTitle" closedby="any">
+        <dialog id="sheet" aria-labelledby="sheetTitle" closedby="closerequest">
           <div class="sheet-heading">
             <h2 id="sheetTitle" data-label="settings">Настройки</h2>
             <button type="button" id="done" data-label="done" autofocus>Готово</button>

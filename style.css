@@ -97,7 +97,7 @@ canvas { display:block; flex:none; margin:auto; border-radius:12px; box-shadow:0
   }
   header { height:auto; min-height:56px; padding:8px var(--edge); border:0 }
   h1 { font-size:1.18rem; gap:9px; letter-spacing:-.55px }
-  h1 img { width:32px; height:32px }
+
   main {
     display:grid; height:auto; min-height:0;
     grid-template-columns:minmax(0,1fr);
@@ -183,7 +183,7 @@ canvas { display:block; flex:none; margin:auto; border-radius:12px; box-shadow:0
 #margins input { width:100%; min-height:44px; padding:6px 10px; border-radius:9px; background:white; border:1px solid #cbd6e1; font-size:1rem }
 #restore { color:#0875d1; min-height:44px; padding:0 }
 #warning:not([hidden]) { margin-top:8px; color:#914414; font-size:.9rem }
-#sheet .formats { margin-top:16px }
+
 @media (min-width:761px) and (min-height:521px) {
   aside { padding-block:18px }
   fieldset,.toggles { margin-top:18px }
