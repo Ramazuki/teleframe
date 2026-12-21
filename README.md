@@ -50,3 +50,11 @@ python3 -m unittest discover -s prototypes
 - Цвета пузырей, шапки и акцентов взяты из [Night](https://github.com/DrKLO/Telegram/blob/master/TMessagesProj/src/main/assets/night.attheme), [Dark Blue](https://github.com/DrKLO/Telegram/blob/master/TMessagesProj/src/main/assets/darkblue.attheme) и [Day](https://github.com/DrKLO/Telegram/blob/master/TMessagesProj/src/main/assets/day.attheme) клиента Telegram Android. Контраст метаданных и реакций адаптирован для PNG.
 - Латиница и кириллица Roboto из [CSS виджета](https://telegram.org/css/font-roboto.css?1), [лицензия шрифта](prototypes/screener/assets/Roboto-LICENSE.txt).
 - [Узор Telegram](https://telegram.org/img/tgme/pattern.svg), [реакция](https://telegram.org/img/emoji/40/F09F94A5.png), [звезда](https://telegram.org/img/emoji/40/E2AD90.png) и [стандартный эмодзи](https://telegram.org/img/emoji/40/F09F9AAC.png) из виджета. Остальные эмодзи зависят от системы. Для кастомных реакций используются статические миниатюры Telegram, до пяти на пост. Кастомные эмодзи в тексте заменяются доступным в виджете текстовым эквивалентом.
+
+## Экспорт TikTok
+
+Выберите формат TikTok в редакторе или в «Настройках» на телефоне. Оба оформления создают PNG 1080 × 1920. Начальные отступы сверху, снизу, слева и справа составляют 240, 320, 48 и 160 пикселей. Они рассчитаны на примерный интерфейс. Проверьте результат на телефоне с фактическим описанием публикации и при необходимости поправьте отступы. Браузер запоминает формат и отступы. Пунктир и элементы интерфейса видны только в предпросмотре.
+
+Если текст не помещается при размере 32 пикселя, редактор показывает оригинал и блокирует экспорт TikTok. Можно изменить отступы или выбрать «Оригинал». Автоматического разбиения на слайды пока нет.
+
+Проверка с запущенным локальным редактором и установленными браузерами Playwright — `.venv/bin/python prototypes/check_tiktok.py`.

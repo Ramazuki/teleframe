@@ -15,7 +15,7 @@ export async function picture(src) {
 
 export async function resources() {
   const [pattern, fire, cigarette, star] = await Promise.all([
-    picture('assets/pattern.svg'), picture('assets/fire.png'), picture('assets/cigarette.png'), picture('assets/star.png'),
+    picture('assets/pattern.svg?v=2'), picture('assets/fire.png'), picture('assets/cigarette.png'), picture('assets/star.png'),
     ...[400,500,700].map(w => document.fonts.load(w + ' 20px Roboto', 'ЯA'))
   ]);
   return {pattern, icons:{'🔥':fire,'🚬':cigarette,'⭐':star}};
@@ -131,13 +131,29 @@ export function render(canvas, layout, p, opts, assets) {
     ctx.drawImage(p.avatar,x-r,y-r,2*r,2*r);
     ctx.restore();
   }
-  function media(x,y,w,r,draw=true) {
+  function media(x,y,w,r,draw=true,frameWidth=w) {
     if (!p.image) return 0;
     const h = Math.round(p.image.naturalHeight * w / p.image.naturalWidth);
     if (draw && painting) {
       ctx.save();
-      path(x,y,w,h,r);
+      const side = (frameWidth-w)/2;
+      path(x-side,y,frameWidth,h,r);
       ctx.clip();
+      // Extend only edge colours behind portrait/square media. Downsampling the
+      // edges first avoids mirrored faces and works without canvas filter support.
+      if (side>0) {
+        const edge = document.createElement('canvas');
+        edge.width = 1;
+        edge.height = 16;
+        const pen = edge.getContext('2d');
+        const {naturalWidth:iw,naturalHeight:ih} = p.image;
+        const strip = Math.max(1,Math.round(iw*0.035));
+        for (const right of [false,true]) {
+          pen.clearRect(0,0,1,16);
+          pen.drawImage(p.image,right?iw-strip:0,0,strip,ih,0,0,1,16);
+          ctx.drawImage(edge,right?x+w-0.5:x-side,y,side+0.5,h);
+        }
+      }
       ctx.drawImage(p.image,x,y,w,h);
       ctx.restore();
     }
@@ -172,7 +188,7 @@ export function render(canvas, layout, p, opts, assets) {
     return h;
   }
   function footer(x,y,w,draw=true) {
-    const stamp = [p.views, p.edited && (opts.lang==='ru'?'изм.':'edited'), p.time].filter(Boolean).join('  ');
+    const stamp = [opts.margins && opts.variant === "B" && p.date, p.views, p.edited && (opts.lang==='ru'?'изм.':'edited'), p.time].filter(Boolean).join('  ');
     const metaWidth = fit(stamp,14,400) + (p.views ? 22 : 0);
     let offset = 0, top = 0;
     for (const [icon,count] of opts.reactions ? p.reactions : []) {
