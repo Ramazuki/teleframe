@@ -1,5 +1,5 @@
 // Configuration and overlay coordinates use final PNG pixels. Canvas helpers draw at 2x.
-export const defaults = {top:240, bottom:320, left:48, right:160};
+export const defaults = {top:312, bottom:248, left:48, right:160};
 export const limits = {top:500, bottom:640, left:220, right:320};
 
 function wrap(value, width, measure) {

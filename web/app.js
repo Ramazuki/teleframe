@@ -44,6 +44,11 @@ const staticDemo = endpoint === 'demo' || location.hostname.endsWith('.github.io
 const storageKey = 'tg-screener.export.v1';
 let saved;
 try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+// Move only the untouched legacy preset. Keep manual settings across reloads.
+const oldPreset = {top:240,bottom:320,left:48,right:160};
+if (!saved?.presetVersion && Object.entries(oldPreset).every(([side,n]) => saved?.margins?.[side] === n)) {
+  saved.margins = defaults;
+}
 if (saved?.format === 'tiktok') $('tiktok').checked = true;
 const fields = {};
 for (const [side,initial] of Object.entries(defaults)) {
@@ -64,7 +69,7 @@ function marginsFor(format) {
     if (!input.validity.valid) return null;
     margins[side] = input.valueAsNumber;
   }
-  try { localStorage.setItem(storageKey,JSON.stringify({format,margins})); } catch {}
+  try { localStorage.setItem(storageKey,JSON.stringify({format,margins,presetVersion:2})); } catch {}
   return margins;
 }
 $('restore').onclick = () => {

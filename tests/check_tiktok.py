@@ -13,7 +13,15 @@ with preview_server() as base_url, sync_playwright() as pw:
         page.set_default_timeout(5000)
         page.goto(base_url)
         page.wait_for_selector('#save:enabled')
-        page.click('label[for=tiktok]')
+        def vertical_margins():
+            return [page.input_value(f'input[name={side}]') for side in ('top','bottom')]
+        assert vertical_margins() == ['312','248']
+        page.evaluate('''localStorage.setItem('tg-screener.export.v1', JSON.stringify({
+          format:'tiktok', margins:{top:240,bottom:320,left:48,right:160}
+        }))''')
+        page.reload()
+        page.wait_for_selector('#save:enabled')
+        assert page.is_checked('#tiktok') and vertical_margins() == ['312','248']
         assert page.locator('canvas').evaluate('c=>c.width===1080 && c.height===1920')
         def download():
             with page.expect_download() as d:
@@ -47,7 +55,7 @@ with preview_server() as base_url, sync_playwright() as pw:
         assert page.is_checked('#tiktok') and page.input_value('input[name=top]')=='286'
         page.click('summary')
         page.click('#restore')
-        assert page.input_value('input[name=top]')=='240'
+        assert vertical_margins() == ['312','248']
         page.set_viewport_size(dict(width=390,height=844))
         page.click('#settings')
         page.click('#simulate')
@@ -101,7 +109,7 @@ with preview_server() as base_url, sync_playwright() as pw:
                   if(r<250 || g>5 || b<250) throw Error('Empty photo margin '+variant);
                 }
               }
-              const invalid=calls.filter(([v,l,r,t,b])=>l<24||r>460||t<120||b>800);
+              const invalid=calls.filter(([v,l,r,t,b])=>l<24||r>460||t<defaults.top/2||b>(1920-defaults.bottom)/2);
               if((variant==='A' && !calls.some(t=>t[0]===p.date)) || invalid.length || !calls.some(t=>t[0]==='END') || !calls.some(t=>t[0]==='@channel')
                 || !calls.some(t=>t[0].startsWith(p.name.split(' ')[0])))
                 throw Error(JSON.stringify({w,words,variant,invalid}));
