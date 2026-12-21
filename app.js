@@ -1,3 +1,4 @@
+import { tiktok, defaults, limits } from './tiktok.js';
 import { layout as A } from './A/layout.js';
 import { layout as B } from './B/layout.js';
 import { picture, render, resources } from './render.js';
@@ -8,6 +9,14 @@ const $ = id => document.getElementById(id);
 const choice = name => document.querySelector('input[name="'+name+'"]:checked').value;
 const canvas = document.querySelector('canvas');
 const labels = {
+  format:['Формат экспорта','Export format'], original:['Оригинал','Original'],
+  simulate:['Показать интерфейс TikTok','Show TikTok interface'],
+  safe:['Безопасные отступы, px','Safe margins, px'], restore:['Сбросить отступы','Reset margins'],
+  top:['Сверху','Top'], bottom:['Снизу','Bottom'], left:['Слева','Left'], right:['Справа','Right'],
+  navigation:['Подписки     Рекомендации','Following     For You'],
+  videoTitle:['Заголовок публикации','Post title'], description:['Описание публикации  #тема','Post description  #topic'],
+  overflow:['Пост не помещается без обрезки. Показан оригинал. Уменьшите отступы, выберите «Оригинал» или разделите пост на несколько изображений для карусели.', 'Post too long to fit. Showing the original. Reduce margins, choose Original or split the post into carousel images.'],
+  range:['Проверьте значения отступов.', 'Check the margin values.'],
   url:['Ссылка на пост','Post link'], layout:['Оформление поста','Post style'], A:['Чат','Chat'], B:['Карточка','Card'],
   theme:['Цветовая тема','Color theme'], night:['Ночь','Night'], darkblue:['Сумерки','Tinted'], day:['День','Day'],
   reactions:['Реакции','Reactions'], views:['Просмотры','Views'],
@@ -31,6 +40,37 @@ const tr = key => labels[key][Number(lang==='en')];
 const sampleLink = $('url').value;
 const endpoint = document.querySelector('meta[name=post-api]')?.content || './api/post';
 const staticDemo = endpoint === 'demo' || location.hostname.endsWith('.github.io') && endpoint === './api/post';
+
+const storageKey = 'tg-screener.export.v1';
+let saved;
+try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+if (saved?.format === 'tiktok') $('tiktok').checked = true;
+const fields = {};
+for (const [side,initial] of Object.entries(defaults)) {
+  const label = document.createElement('label');
+  const title = document.createElement('span');
+  title.dataset.label = side;
+  const input = document.createElement('input');
+  const n = saved?.margins?.[side];
+  Object.assign(input,{type:'number', inputMode:'numeric', name:side, min:0, max:limits[side], required:true,
+    value:Number.isInteger(n) && n>=0 && n<=limits[side] ? n : initial});
+  label.append(title,input);
+  $('margins').append(label);
+  fields[side] = input;
+}
+function marginsFor(format) {
+  const margins = {};
+  for (const [side,input] of Object.entries(fields)) {
+    if (!input.validity.valid) return null;
+    margins[side] = input.valueAsNumber;
+  }
+  try { localStorage.setItem(storageKey,JSON.stringify({format,margins})); } catch {}
+  return margins;
+}
+$('restore').onclick = () => {
+  for (const side in fields) fields[side].value = defaults[side];
+  update();
+};
 
 function message(key='') {
   status = key;
@@ -73,7 +113,19 @@ function update(reset=true) {
   detail[variant] = $('detail').checked;
   $('detailLabel').textContent = tr('detail'+variant);
   $('override').hidden = !$('subscribers').checked;
+  const format = choice('format');
+  const vertical = format==='tiktok';
+  $('safeOptions').hidden = !vertical;
   if (!post) return;
+  const margins = marginsFor(format);
+  $('guide').toggleAttribute('hidden',true);
+  $('warning').hidden = true;
+  if (vertical && !margins) {
+    $('save').disabled = true;
+    $('warning').textContent = tr('range');
+    $('warning').hidden = false;
+    return;
+  }
   const count = $('count').value.trim() || post.count;
   $('count').placeholder = post.count || tr('unknown');
   const sub = subscribers(count);
@@ -83,11 +135,29 @@ function update(reset=true) {
     time:date?.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
   const opts = {lang, sub, theme:choice('theme'), reactions:$('reactions').checked, detail:detail[variant]};
   try {
-    render(canvas,layouts[variant],p,opts,{...assets,icons:{...assets.icons,...p.icons}});
+    const resources = {...assets, icons:{...assets.icons,...p.icons}};
+    let overflow = false;
+    if (vertical) {
+      try {
+        render(canvas,tiktok,p,{...opts,margins,variant},resources);
+      } catch (error) {
+        if (error.message !== 'overflow') throw error;
+        overflow = true;
+        $('warning').textContent = tr('overflow');
+        $('warning').hidden = false;
+      }
+    }
+    if (!vertical || overflow) render(canvas,layouts[variant],p,opts,resources);
+    else {
+      const {top,bottom,left,right} = margins;
+      const rect = {x:left,y:top,width:1080-left-right,height:1920-top-bottom};
+      for (const key in rect) $('bounds').setAttribute(key,rect[key]);
+      $('guide').toggleAttribute('hidden',!$('simulate').checked);
+    }
     canvas.setAttribute('aria-label',[p.name,p.username,sub,p.spans.map(s=>s[0]).join('')].join(' '));
     resize(reset);
     if (status==='large') message();
-    $('save').disabled = false;
+    $('save').disabled = overflow;
   } catch (e) {
     $('save').disabled = true;
     message(e.message==='large'?'large':'error');
@@ -165,7 +235,7 @@ $('smaller').onclick = () => { zoom=Math.max(.05,zoom/1.25); resize(); };
 $('larger').onclick = () => { zoom=Math.min(2,zoom*1.25); resize(); };
 new ResizeObserver(() => resize(true)).observe($('viewport'));
 $('save').onclick = () => {
-  const name = post.key.replace('/','-')+'-'+variant+'.png';
+  const name = post.key.replace('/','-')+'-'+variant+(choice('format')==='tiktok'?'-tiktok':'')+'.png';
   canvas.toBlob(blob => {
     if (!blob) return message('error');
     const link = document.createElement('a');
