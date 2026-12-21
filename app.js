@@ -49,7 +49,17 @@ const labels = {
   loading:['Загружаю пост…','Loading post…'], sample:['Сохранённый пример','Saved sample'],
   unknown:['Не указано','Unknown'], error:['Не удалось создать PNG.','Could not create PNG.']
 };
-let lang = 'ru', variant = 'A', post, assets, zoom, status = '';
+function initialLanguage() {
+  let code = new URLSearchParams(location.search).get('lang');
+  if (code === null && !miniApp) return 'ru';
+  if (code === null && initData) {
+    // A display preference only. The server verifies identity independently.
+    try { code = JSON.parse(new URLSearchParams(initData).get('user'))?.language_code; } catch {}
+  }
+  return /^ru(?:-|$)/i.test(code || '') ? 'ru' : 'en';
+}
+let lang = initialLanguage();
+let variant = 'A', post, assets, zoom, status = '';
 const tr = key => labels[key][Number(lang==='en')];
 const sampleLink = $('url').value;
 const endpoint = document.querySelector('meta[name=post-api]')?.content || './api/post';
