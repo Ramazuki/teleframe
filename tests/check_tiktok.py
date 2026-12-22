@@ -24,7 +24,7 @@ with preview_server() as base_url, sync_playwright() as pw:
         assert page.is_checked('#tiktok') and vertical_margins() == ['312','248']
         assert page.locator('canvas').evaluate('c=>c.width===1080 && c.height===1920')
         def download():
-            with page.expect_download() as d:
+            with page.expect_download(timeout=30000) as d:
                 page.click('#save')
             return d.value.path().read_bytes()
 
