@@ -19,7 +19,7 @@ def configure(token):
 
     if api("getMe")["username"].lower() != "teleframeapp":
         raise SystemExit("Unexpected bot account")
-    for code, labels in (("", EN), ("en", EN), ("ru", RU)):
+    for code, labels in (("", EN), ("ru", RU)):
         for method, field in (("MyDescription","description"), ("MyShortDescription","short_description"),
                               ("MyCommands","commands")):
             def current():

@@ -1,6 +1,6 @@
 """Telegram replies and profile text. English is the fallback locale."""
 RU = {
-    "description": "Преврати сообщение из Telegram в картинку для публикации.\n\nПришли сюда текст, перешли сообщение или отправь ссылку на публичный пост. Выбери оформление в редакторе и нажми «В чат». Бот пришлёт готовый PNG без сжатия.",
+    "description": "🖼 Превращай сообщения из Telegram в красивые картинки для соцсетей.\n\n💬 Отправь текст, перешли сообщение или вставь ссылку на публичный пост.\n\n🎨 Выбери оформление, настрой тему и детали.\n\n📥 Нажми «В чат» и получи готовый PNG без потери качества.",
     "short_description": "Оформляй сообщения и посты Telegram в PNG для соцсетей. Есть вертикальный формат для TikTok.",
     "commands": {"help":"Как сделать и сохранить скриншот", "start":"Начать с примера"},
     "start": (
@@ -32,7 +32,7 @@ RU = {
 }
 
 EN = {
-    "description": "Turn Telegram messages into images for social media.\n\nSend text, forward a message or paste a public post link. Choose a layout in the editor and tap “Send to chat” to get a full-quality PNG.",
+    "description": "🖼 Turn Telegram messages into beautiful images for social media.\n\n💬 Send text, forward a message or paste a public post link.\n\n🎨 Choose a layout, customize the theme and adjust the details.\n\n📥 Tap “Send to chat” to get your full-quality PNG.",
     "short_description": "Turn Telegram posts and messages into shareable PNGs, including vertical images for TikTok.",
     "commands": {"help":"How to make and save a screenshot", "start":"Start with an example"},
     "start": (
